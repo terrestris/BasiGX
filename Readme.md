@@ -4,7 +4,7 @@
 
 …pronounced `ˈbeɪsɪks/`, like the english word `basics`.
 
-BasiGX is an ExtJS package used to create modern GIS-Applications based on ExtJS 6, GeoExt 5 and OpenLayers 7.
+BasiGX is an ExtJS package used to create modern GIS-Applications based on ExtJS 6, GeoExt 6 (or later) and OpenLayers 8 (or later).
 It consists of multiple components that helps the developer to put together a customized app quickly.
 
 ## Development requirements
