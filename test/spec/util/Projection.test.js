@@ -15,18 +15,34 @@ describe('BasiGX.util.Projection', function() {
 
     describe('Advanced', function() {
         var projectionsStore = BasiGX.store.Projections;
-        var fakeRequest;
+        var ajaxStub;
         var requests = [];
         beforeEach(function() {
-            fakeRequest = sinon.useFakeXMLHttpRequest();
-            fakeRequest.onCreate = function (xhr) {
-                requests.push(xhr);
-            };
+            // record every Ext.Ajax.request call; a test answers it via
+            // respond(status, headers, body)
+            ajaxStub = sinon.stub(Ext.Ajax, 'request').callsFake(
+                function(options) {
+                    requests.push({
+                        url: options.url,
+                        respond: function(status, headers, body) {
+                            var response = {
+                                status: status,
+                                responseText: body
+                            };
+                            if (status >= 200 && status < 300) {
+                                options.success(response);
+                            } else {
+                                options.failure(response);
+                            }
+                        }
+                    });
+                }
+            );
         });
 
         afterEach(function() {
             projectionsStore.removeAll();
-            fakeRequest.restore();
+            ajaxStub.restore();
             requests = [];
         });
 
@@ -59,7 +75,7 @@ describe('BasiGX.util.Projection', function() {
             }, {
                 code: '3857',
                 name: 'WGS 84 / Pseudo-Mercator',
-                // eslint-disable-next-line max-len
+                // eslint-disable-next-line @stylistic/max-len
                 proj4: '+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs +type=crs',
                 unit: 'metre'
             }]);

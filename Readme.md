@@ -1,16 +1,19 @@
 # BasiGX
 
-[![Build Status](https://travis-ci.org/terrestris/BasiGX.svg?branch=master)](https://travis-ci.org/terrestris/BasiGX) [![Coverage Status](https://coveralls.io/repos/terrestris/BasiGX/badge.svg?branch=master&service=github)](https://coveralls.io/github/terrestris/BasiGX?branch=master) [![Known Vulnerabilities](https://snyk.io/test/github/terrestris/BasiGX/badge.svg?targetFile=package.json)](https://snyk.io/test/github/terrestris/BasiGX?targetFile=package.json)
+[![Build Status](https://github.com/terrestris/BasiGX/actions/workflows/on-push-master.yml/badge.svg)](https://github.com/terrestris/BasiGX/actions/workflows/on-push-master.yml) [![Coverage Status](https://coveralls.io/repos/terrestris/BasiGX/badge.svg?branch=master&service=github)](https://coveralls.io/github/terrestris/BasiGX?branch=master) [![Known Vulnerabilities](https://snyk.io/test/github/terrestris/BasiGX/badge.svg?targetFile=package.json)](https://snyk.io/test/github/terrestris/BasiGX?targetFile=package.json)
 
 …pronounced `ˈbeɪsɪks/`, like the english word `basics`.
 
-BasiGX is an ExtJS package used to create modern GIS-Applications based on ExtJS 6, GeoExt 5 and OpenLayers 7.
+BasiGX is an ExtJS package used to create modern GIS-Applications based on ExtJS 6, GeoExt 6 (or later) and OpenLayers 8 (or later).
 It consists of multiple components that helps the developer to put together a customized app quickly.
 
 ## Development requirements
 
-* Node.js 10.13.0 or later
-* npm 6.8.0 or later
+* Node.js 24 or later (see `.nvmrc`, e.g. `nvm use`)
+* npm 11 or later
+
+These requirements only apply to developing BasiGX (linting, tests, releases),
+not to applications that use it.
 
 ## Documentation
 
