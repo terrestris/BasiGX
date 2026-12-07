@@ -15,18 +15,34 @@ describe('BasiGX.util.Projection', function() {
 
     describe('Advanced', function() {
         var projectionsStore = BasiGX.store.Projections;
-        var fakeRequest;
+        var ajaxStub;
         var requests = [];
         beforeEach(function() {
-            fakeRequest = sinon.useFakeXMLHttpRequest();
-            fakeRequest.onCreate = function (xhr) {
-                requests.push(xhr);
-            };
+            // record every Ext.Ajax.request call; a test answers it via
+            // respond(status, headers, body)
+            ajaxStub = sinon.stub(Ext.Ajax, 'request').callsFake(
+                function(options) {
+                    requests.push({
+                        url: options.url,
+                        respond: function(status, headers, body) {
+                            var response = {
+                                status: status,
+                                responseText: body
+                            };
+                            if (status >= 200 && status < 300) {
+                                options.success(response);
+                            } else {
+                                options.failure(response);
+                            }
+                        }
+                    });
+                }
+            );
         });
 
         afterEach(function() {
             projectionsStore.removeAll();
-            fakeRequest.restore();
+            ajaxStub.restore();
             requests = [];
         });
 
