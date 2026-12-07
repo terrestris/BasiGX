@@ -17,8 +17,8 @@
         "ux"
     ],
     "engines": {
-        "node": ">=16.13",
-        "npm": ">=8.5.0"
+        "node": ">=24",
+        "npm": ">=11"
     },
     "toolkit": "classic",
     "theme": "theme-neptune",
