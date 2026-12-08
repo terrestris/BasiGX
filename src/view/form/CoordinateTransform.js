@@ -90,7 +90,8 @@ Ext.define('BasiGX.view.form.CoordinateTransform', {
         Ext.each(me.getCoordinateSystemsToUse(), function(crs) {
             var targetCrs = ol.proj.get(crs.code);
             // first we check if the crs can be used at all
-            if (!Ext.isDefined(targetCrs)) {
+            // ol.proj.get returns null for unknown projections
+            if (!targetCrs) {
                 Ext.log.warn('The CRS ' + crs.code + ' is not defined, did ' +
                     'you require it?');
                 return;
