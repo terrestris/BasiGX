@@ -360,10 +360,7 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
                 });
             });
 
-            // KNOWN BUG: the results are fired once by the success callback of
-            // every request and once more after all promises resolved, so each
-            // feature ends up twice in the result list.
-            it.skip('fires the results only once', function() {
+            it('fires the results only once', function() {
                 var f1 = geoJson('roads.1', {name: 'Main Street'});
                 ajaxStub.callsFake(function(opts) {
                     var response = {responseText: Ext.encode({features: [f1]})};
@@ -476,9 +473,7 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
                 expect(xml).not.to.contain('<ogc:PropertyName>name');
             });
 
-            // KNOWN BUG: the search term is concatenated into the XML without
-            // escaping, so terms like "A & B" produce an invalid request.
-            it.skip('escapes the search term', function() {
+            it('escapes the search term', function() {
                 createGrid({}, {limitToBBox: false});
                 grid.setSearchTerm('A & <B>');
                 var xml = grid.setupXmlPostBody([ft], 'ws');
@@ -519,10 +514,7 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
                 })).to.not.be.ok();
             });
 
-            // KNOWN BUG: non-WMS tile layers (e.g. an OSM background which is
-            // not blacklisted) are search layers, but getParams() is called on
-            // their sources without the check done in describeFeatureTypes.
-            it.skip('ignores search layers without WMS source', function() {
+            it('ignores search layers without WMS source', function() {
                 var osm = new ol.layer.Tile({
                     source: new ol.source.XYZ({tileLoadFunction: Ext.emptyFn})
                 });
@@ -674,10 +666,7 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
                 fitStub.restore();
             });
 
-            // KNOWN BUG: the resolution for zoomToScale is passed as option
-            // `zoom` to ol.View#fit, which does not know such an option, so
-            // the view always zooms in to the maximum for points.
-            it.skip('zooms to the configured scale for points', function() {
+            it('zooms to the configured scale for points', function() {
                 grid.setZoomToSearchResults(true);
                 var view = testObjs.map.getView();
                 grid.highlightSelectedFeature(grid.getView(), record);
