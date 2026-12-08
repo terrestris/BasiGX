@@ -197,9 +197,7 @@ describe('BasiGX.view.form.CsvImport', function() {
             }).to.throwException(/Unknown/);
         });
 
-        // KNOWN BUG: associatonObject is defined on the prototype, so all
-        // instances share (and modify) the same associations.
-        it.skip('does not share associations between instances', function() {
+        it('does not share associations between instances', function() {
             var other = Ext.create('BasiGX.view.form.CsvImport', {
                 grid: grid
             });
@@ -213,9 +211,7 @@ describe('BasiGX.view.form.CsvImport', function() {
             expect(shared).to.be(undefined);
         });
 
-        // KNOWN BUG: CsvImport.js calls `Ext.Toast`, which does not exist
-        // (should be `Ext.toast`), if the browser has no FileReader.
-        it.skip('informs if the browser has no FileReader', function() {
+        it('informs if the browser has no FileReader', function() {
             var origFileReader = window.FileReader;
             var toastStub = sinon.stub(Ext, 'toast');
             window.FileReader = undefined;
