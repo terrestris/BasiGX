@@ -273,10 +273,7 @@ describe('BasiGX.util.Layer', function() {
             expect(found).to.be(wmsLayer);
             expect(notFound).to.be(undefined);
         });
-        // KNOWN BUG: Layer.js getLayerByFeatureType calls
-        // `layer.getSource().getParams` without checking for a null source,
-        // so any layer without source makes the lookup throw.
-        it.skip('skips layers without source', function() {
+        it('skips layers without source', function() {
             var noSource = new ol.layer.Vector();
             var got = BasiGX.util.Layer.getLayerByFeatureType(
                 'ns:vector', [noSource, ftLayer]
