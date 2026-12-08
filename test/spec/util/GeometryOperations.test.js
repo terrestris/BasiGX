@@ -49,9 +49,7 @@ describe('BasiGX.util.GeometryOperations', function() {
             expect(features.item(1).getGeometry().getType())
                 .to.be('Polygon');
         });
-        // KNOWN BUG: the method removes features from the array it iterates
-        // over, so the feature after a converted circle is skipped.
-        it.skip('replaces consecutive circles', function() {
+        it('replaces consecutive circles', function() {
             var features = new ol.Collection([
                 new ol.Feature(new ol.geom.Circle([0, 0], 1)),
                 new ol.Feature(new ol.geom.Circle([5, 5], 1))
