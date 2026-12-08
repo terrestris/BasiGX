@@ -87,4 +87,90 @@ describe('BasiGX.view.button.ZoomOut', function() {
             });
         });
     });
+
+    describe('Map interaction', function() {
+        it('zooms out on map click while toggled', function() {
+            btn.animate = false;
+            btn.toggle(true);
+            map.dispatchEvent({type: 'click'});
+            expect(map.getView().getResolution()).to.be(200);
+            btn.toggle(false);
+            map.dispatchEvent({type: 'click'});
+            expect(map.getView().getResolution()).to.be(200);
+        });
+
+        it('(de)activates the DragZoom interaction', function() {
+            btn.enableZoomOutWithBox = true;
+            btn.toggle(true);
+            var dragZoom = btn.dragZoomOutInteraction;
+            expect(dragZoom).to.be.an(ol.interaction.DragZoom);
+            expect(dragZoom.getActive()).to.be(true);
+            btn.toggle(false);
+            expect(dragZoom.getActive()).to.be(false);
+            btn.toggle(true);
+            expect(btn.dragZoomOutInteraction).to.be(dragZoom);
+            expect(dragZoom.getActive()).to.be(true);
+        });
+
+        it('does not add a DragZoom if disabled', function() {
+            btn.enableZoomOutWithBox = false;
+            var count = map.getInteractions().getLength();
+            btn.toggle(true);
+            expect(map.getInteractions().getLength()).to.be(count);
+            expect(btn.dragZoomOutInteraction).to.be(null);
+        });
+
+        it('animates the zoom by default', function() {
+            var view = map.getView();
+            var animateStub = sinon.stub(view, 'animate');
+            btn.zoomOut();
+            expect(animateStub.calledOnce).to.be(true);
+            expect(animateStub.firstCall.args[0]).to.eql({
+                resolution: 200,
+                duration: btn.animationDuration
+            });
+            animateStub.restore();
+        });
+
+        it('zooms out on tap if configured as simple button', function() {
+            var btn2 = Ext.create('BasiGX.view.button.ZoomOut', {
+                olMap: map,
+                animate: false
+            });
+            btn2.fireEvent('tap', btn2);
+            expect(map.getView().getResolution()).to.be(200);
+            btn2.destroy();
+        });
+
+        it('ignores taps if configured as toggle button', function() {
+            btn.animate = false;
+            btn.fireEvent('tap', btn);
+            expect(map.getView().getResolution()).to.be(100);
+        });
+
+        it('guesses the map on render', function() {
+            var div = TestUtil.setupTestDiv();
+            var mapStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
+            var btn2 = Ext.create('BasiGX.view.button.ZoomOut', {
+                renderTo: div
+            });
+            expect(btn2.olMap).to.be(map);
+            btn2.destroy();
+            mapStub.restore();
+            TestUtil.teardownTestDiv(div);
+        });
+
+        it('guesses the map when painted (modern)', function() {
+            var mapStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
+            var btn2 = Ext.create('BasiGX.view.button.ZoomOut');
+            var painted = btn2.events.painted.listeners[0].fn;
+            // in modern, the listener is called with the element as scope
+            painted.call({component: btn2});
+            expect(btn2.olMap).to.be(map);
+            btn2.destroy();
+            mapStub.restore();
+        });
+    });
 });
