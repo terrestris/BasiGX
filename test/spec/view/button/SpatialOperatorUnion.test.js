@@ -1,9 +1,14 @@
 Ext.Loader.syncRequire(['BasiGX.view.button.SpatialOperatorUnion']);
-// fixup for methods that invoke `Ext.window.MessageBox` which will lead
-// to failing tests
-BasiGX.util.MsgBox.error = Ext.emptyFn;
-
 describe('BasiGX.view.button.SpatialOperatorUnion', function() {
+    // methods that invoke `Ext.window.MessageBox` would fail the tests
+    var errorStub;
+    beforeEach(function() {
+        errorStub = sinon.stub(BasiGX.util.MsgBox, 'error');
+    });
+    afterEach(function() {
+        errorStub.restore();
+    });
+
     describe('Basics', function() {
         it('is defined', function() {
             expect(BasiGX.view.button.SpatialOperatorUnion).
