@@ -438,7 +438,8 @@ Ext.define('BasiGX.util.WPS', {
             };
             return xmlString.replace(/(&quot;|&lt;|&gt;|&amp;)/g,
                 function(str, item) {
-                    return map[item];
+                    // keep all entities we do not want to decode
+                    return map[item] || str;
                 }
             );
         }
