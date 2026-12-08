@@ -313,9 +313,7 @@ describe('BasiGX.util.SLD', function() {
             expect(rule.symbolizer.length).to.be(3);
             expect(rule.symbolizer[2]).to.be(symbolizer);
         });
-        // KNOWN BUG: setRulesOfSldObject only reassigns a local variable, so
-        // a rule created for an SLD object without any rules gets lost.
-        it.skip('adds the rule to an SLD object without rules', function() {
+        it('adds the rule to an SLD object without rules', function() {
             var obj = {value: {featureTypeStyle: [{}]}};
             var symbolizer = {value: {TYPE_NAME: 'SLD_1_0_0.LineSymbolizer'}};
             var result = BasiGX.util.SLD.setRuleByName(
@@ -355,9 +353,7 @@ describe('BasiGX.util.SLD', function() {
             expect(success.called).to.be(false);
             expect(requestStub.called).to.be(false);
         });
-        // KNOWN BUG: without an error callback the argument check itself
-        // throws a TypeError (`errorCb.call()` on undefined).
-        it.skip('does not throw when the error callback is missing', function() {
+        it('does not throw when the error callback is missing', function() {
             expect(function() {
                 BasiGX.util.SLD.getSldFromGeoserver('http://example.com/wms');
             }).to.not.throwException();
