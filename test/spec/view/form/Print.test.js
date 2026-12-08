@@ -286,9 +286,7 @@ describe('BasiGX.view.form.Print', function() {
                 var fc = form.down('fieldcontainer[name=defaultFieldContainer]');
                 expect(fc.hidden).to.be(true);
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('adds a transform interaction if movable', function() {
+            it('adds a transform interaction if movable', function() {
                 createForm({
                     printExtentMovable: true,
                     printExtentRotatable: true
@@ -302,9 +300,7 @@ describe('BasiGX.view.form.Print', function() {
                 expect(interaction.get('stretch')).to.be(false);
                 expect(interaction.get('rotate')).to.be(true);
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('can keep the aspect ratio always', function() {
+            it('can keep the aspect ratio always', function() {
                 createForm({
                     printExtentScalable: true,
                     alwaysKeepAspectRatio: true
@@ -315,18 +311,14 @@ describe('BasiGX.view.form.Print', function() {
                     ol.events.condition.always
                 );
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('keeps aspect ratio only with shift by default', function() {
+            it('keeps aspect ratio only with shift by default', function() {
                 createForm({printExtentScalable: true});
                 var interaction = form.transformInteraction;
                 expect(interaction.get('keepAspectRatio')).to.be(
                     ol.events.condition.shiftKeyOnly
                 );
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('replaces an existing transform interaction', function() {
+            it('replaces an existing transform interaction', function() {
                 createForm({printExtentMovable: true});
                 var old = form.transformInteraction;
                 form.addExtentInteractions();
@@ -583,7 +575,8 @@ describe('BasiGX.view.form.Print', function() {
             it('cleans up the extent on collapse', function() {
                 createForm();
                 return selectApp('default').then(function() {
-                    container.collapse();
+                    // without animation, it is not what we test here
+                    container.collapse(undefined, false);
                     expect(form.extentLayer.getSource().getFeatures().length)
                         .to.be(0);
                 });
@@ -600,9 +593,7 @@ describe('BasiGX.view.form.Print', function() {
                     form.getCollapsed.restore();
                 });
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('updates the extent after transformation', function() {
+            it('updates the extent after transformation', function() {
                 createForm({
                     printExtentMovable: true,
                     printExtentRotatable: true
@@ -632,9 +623,7 @@ describe('BasiGX.view.form.Print', function() {
                     selectSpy.restore();
                 });
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('resets the transform interaction on rerender', function() {
+            it('resets the transform interaction on rerender', function() {
                 createForm({printExtentMovable: true});
                 var setActiveSpy = sinon.spy(
                     form.transformInteraction, 'setActive'
@@ -644,9 +633,7 @@ describe('BasiGX.view.form.Print', function() {
                 expect(form.transformInteraction.getActive()).to.be(true);
                 setActiveSpy.restore();
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('cleans up extent and interaction', function() {
+            it('cleans up extent and interaction', function() {
                 createForm({printExtentMovable: true});
                 return selectApp('default').then(function() {
                     var interaction = form.transformInteraction;
@@ -664,9 +651,7 @@ describe('BasiGX.view.form.Print', function() {
                     unSpy.restore();
                 });
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('cleans up an interaction not on a map', function() {
+            it('cleans up an interaction not on a map', function() {
                 createForm({printExtentMovable: true});
                 var interaction = form.transformInteraction;
                 testObjs.map.removeInteraction(interaction);
@@ -883,9 +868,7 @@ describe('BasiGX.view.form.Print', function() {
                     expect(layers[2].layers).to.eql(['images']);
                 });
             });
-
-            // KNOWN BUG: ol.interaction.Transform cannot be constructed (fixed in 850ef774)
-            it.skip('unrotates the extent of a rotated print', function() {
+            it('unrotates the extent of a rotated print', function() {
                 createForm({
                     printExtentMovable: true,
                     printExtentRotatable: true

@@ -166,8 +166,7 @@ describe('BasiGX.view.form.CsvImport', function() {
                 Height: 'Size',
                 Ignored: null
             });
-            // the last empty line of the CSV is imported as empty record
-            expect(store.getCount()).to.be(3);
+            expect(store.getCount()).to.be(2);
             expect(store.getAt(0).get('name')).to.be('Alice');
             expect(store.getAt(0).get('height')).to.be('170');
             expect(store.getAt(1).get('name')).to.be('Bob');
