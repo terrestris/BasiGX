@@ -100,9 +100,7 @@ describe('BasiGX.view.button.DigitizeDeleteObject', function() {
             renderStub.restore();
         });
 
-        // KNOWN BUG: removeFeatures removes items from the select collection
-        // while iterating it with forEach; the 2nd feature becomes undefined.
-        it.skip('removes several clicked features', function() {
+        it('removes several clicked features', function() {
             btn.toggle(true);
             var renderStub = sinon.stub(map, 'renderSync');
             var select = btn.deleteSelectInteraction;
