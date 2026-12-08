@@ -316,16 +316,22 @@ Ext.define('BasiGX.view.panel.LegendTree', {
      */
     onCollapse: function() {
         window.setTimeout(function () {
-            // Update the map size when collapsing the legendTree
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // Update the map size when collapsing the legendTree. The map
+            // may be gone already when the timeout runs.
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     },
     onExpand: function() {
         window.setTimeout(function () {
-            // Update the map size when expanding the legendTree
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // Update the map size when expanding the legendTree. The map
+            // may be gone already when the timeout runs.
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     }
 });
