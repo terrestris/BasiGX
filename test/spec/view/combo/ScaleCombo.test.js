@@ -121,10 +121,7 @@ describe('BasiGX.view.combo.ScaleCombo', function() {
             setValueSpy.restore();
             expect(setValueSpy.called).to.be(false);
         });
-        // KNOWN BUG: ScaleCombo.js defines `boundEventKeys: []` on the
-        // prototype, so all instances share it and destroying one combo
-        // unbinds the map listeners of every other combo.
-        it.skip('keeps other combos bound when one is destroyed',
+        it('keeps other combos bound when one is destroyed',
             function(done) {
                 var combo2 = Ext.create('BasiGX.view.combo.ScaleCombo', {
                     map: map

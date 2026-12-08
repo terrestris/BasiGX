@@ -86,7 +86,7 @@ Ext.define('BasiGX.view.combo.ScaleCombo', {
      *
      * @private
      */
-    boundEventKeys: [],
+    boundEventKeys: null,
 
     /**
      *
@@ -154,6 +154,9 @@ Ext.define('BasiGX.view.combo.ScaleCombo', {
             me.updateComboOnMapChange, 50, me
         );
         var key = mapView.on('change:resolution', bufferedUpdateMapResChange);
+        // an own array per instance, a shared one on the prototype would
+        // let every combo unbind the listeners of all others
+        me.boundEventKeys = me.boundEventKeys || [];
         me.boundEventKeys.push(key);
     },
 
