@@ -171,10 +171,7 @@ describe('BasiGX.ux.RowExpanderWithComponents', function() {
             toggleSpy.restore();
         });
 
-        // KNOWN BUG: addToRowComponent is assigned to the grid twice (not to
-        // the view), and grid.getRowComponent calls this.up('treepanel'),
-        // which is undefined for the tree panel itself.
-        it.skip('adds items to the row component via the grid', function() {
+        it('adds items to the row component via the grid', function() {
             plugin.toggleRow(0, rec1);
             tree.addToRowComponent('n1', [{xtype: 'component', html: 'X'}]);
             expect(view.getRowComponent('n1').items.getCount()).to.be(2);
