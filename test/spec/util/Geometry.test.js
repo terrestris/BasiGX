@@ -155,4 +155,93 @@ describe('BasiGX.util.Geometry', function() {
             expect(dupes.length).to.be(1);
         });
     });
+
+    describe('#isDuplicate', function() {
+        var G;
+        beforeEach(function() {
+            G = BasiGX.util.Geometry;
+        });
+
+        it('rejects geometries of different types', function() {
+            expect(G.isDuplicate(
+                new ol.geom.Point([0, 0]),
+                new ol.geom.LineString([[0, 0], [1, 1]])
+            )).to.be(false);
+        });
+        it('respects the delta', function() {
+            var p1 = new ol.geom.Point([0, 0]);
+            var p2 = new ol.geom.Point([0.5, 0]);
+            expect(G.isDuplicate(p1, p2)).to.be(false);
+            expect(G.isDuplicate(p1, p2, 1)).to.be(true);
+        });
+        it('compares line strings', function() {
+            var l1 = new ol.geom.LineString([[0, 0], [1, 1]]);
+            var l2 = new ol.geom.LineString([[0, 0], [1, 2]]);
+            var l3 = new ol.geom.LineString([[0, 0], [1, 1], [2, 2]]);
+            expect(G.isDuplicate(l1, l2)).to.be(false);
+            expect(G.isDuplicate(l1, l3)).to.be(false);
+        });
+        it('compares polygons', function() {
+            var ring = [[0, 0], [0, 1], [1, 1], [0, 0]];
+            var otherRing = [[0, 0], [0, 2], [1, 1], [0, 0]];
+            var p1 = new ol.geom.Polygon([ring]);
+            expect(G.isDuplicate(p1, new ol.geom.Polygon([otherRing])))
+                .to.be(false);
+            expect(G.isDuplicate(p1, new ol.geom.Polygon([ring, ring])))
+                .to.be(false);
+            expect(G.isDuplicate(
+                p1,
+                new ol.geom.Polygon([[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]])
+            )).to.be(false);
+        });
+        it('compares multi polygons', function() {
+            var ring = [[0, 0], [0, 1], [1, 1], [0, 0]];
+            var otherRing = [[5, 5], [5, 6], [6, 6], [5, 5]];
+            var mp1 = new ol.geom.MultiPolygon([[ring]]);
+            var mp2 = new ol.geom.MultiPolygon([[ring], [otherRing]]);
+            var mp3 = new ol.geom.MultiPolygon([[otherRing]]);
+            expect(G.isDuplicate(mp1, mp2)).to.be(false);
+            expect(G.isDuplicate(mp1, mp3)).to.be(false);
+        });
+        it('compares geometry collections', function() {
+            var c1 = new ol.geom.GeometryCollection([
+                new ol.geom.Point([0, 0])
+            ]);
+            var c2 = new ol.geom.GeometryCollection([
+                new ol.geom.Point([0, 0]),
+                new ol.geom.Point([1, 1])
+            ]);
+            var c3 = new ol.geom.GeometryCollection([
+                new ol.geom.Point([2, 2])
+            ]);
+            expect(G.isDuplicate(c1, c2)).to.be(false);
+            expect(G.isDuplicate(c1, c3)).to.be(false);
+        });
+        it('finds no duplicates among distinct features', function() {
+            var feats = [
+                new ol.Feature(new ol.geom.Point([0, 0])),
+                new ol.Feature(new ol.geom.Point([1, 1]))
+            ];
+            expect(G.getGeometryDuplicates(feats)).to.eql([]);
+        });
+    });
+
+    describe('#equals', function() {
+        it('compares simple geometries via WKT', function() {
+            var G = BasiGX.util.Geometry;
+            expect(G.equals(
+                new ol.geom.Point([1, 2]), new ol.geom.Point([1, 2])
+            )).to.be(true);
+            expect(G.equals(
+                new ol.geom.Point([1, 2]), new ol.geom.Point([1, 3])
+            )).to.be(false);
+        });
+        it('warns for non simple geometries', function() {
+            var warnStub = sinon.stub(Ext.log, 'warn');
+            var col = new ol.geom.GeometryCollection([]);
+            expect(BasiGX.util.Geometry.equals(col, col)).to.be(undefined);
+            expect(warnStub.calledOnce).to.be(true);
+            warnStub.restore();
+        });
+    });
 });
