@@ -181,7 +181,8 @@ Ext.define('BasiGX.plugin.Hover', {
         var mapComponent = me.getCmp();
         var map = mapComponent.getMap();
         // whenever the layergroup changes, we need to cleanup hover artifacts
-        map.on('change:layerGroup', me.cleanupHoverArtifacts.bind(me));
+        // OpenLayers fires the event in lower case
+        map.on('change:layergroup', me.cleanupHoverArtifacts.bind(me));
     },
 
     /**
@@ -309,7 +310,8 @@ Ext.define('BasiGX.plugin.Hover', {
 
         me.clearPendingRequests();
         me.getHoverVectorLayerSource().clear();
-        map.getOverlays().forEach(function(o) {
+        // iterate over a copy, overlays are removed in the loop
+        map.getOverlays().getArray().slice().forEach(function(o) {
             if (o.get(overlayIdentifierKey) === overlayIdentifierVal) {
                 map.removeOverlay(o);
             }
@@ -501,7 +503,8 @@ Ext.define('BasiGX.plugin.Hover', {
         var coords = evt.coordinate;
 
         if (layers.length > 0 && features.length > 0) {
-            map.getOverlays().forEach(function(o) {
+            // iterate over a copy, overlays are removed in the loop
+            map.getOverlays().getArray().slice().forEach(function(o) {
                 if (o.get(overlayIdentifierKey) === overlayIdentifierVal) {
                     map.removeOverlay(o);
                 }

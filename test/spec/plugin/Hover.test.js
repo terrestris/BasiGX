@@ -397,9 +397,7 @@ describe('BasiGX.plugin.Hover', function() {
                 expect(mapComponent.getPointerRestInterval()).to.be(300);
                 expect(mapComponent.getPointerRestPixelTolerance()).to.be(5);
             });
-            // KNOWN BUG: Hover.js:184 listens to 'change:layerGroup', but
-            // OpenLayers fires 'change:layergroup', so this never cleans up.
-            it.skip('cleans up when the layergroup of the map changes',
+            it('cleans up when the layergroup of the map changes',
                 function() {
                     var source = plugin.getHoverVectorLayerSource();
                     source.addFeature(new ol.Feature());
@@ -531,10 +529,7 @@ describe('BasiGX.plugin.Hover', function() {
                     plugin.getHoverVectorLayerSource().getFeatures()
                 ).to.have.length(0);
             });
-            // KNOWN BUG: Hover.js:312 (and 504 in showHoverToolTip) removes
-            // overlays inside ol.Collection#forEach; a following overlay is
-            // then undefined and `o.get` throws a TypeError.
-            it.skip('keeps other overlays added after the hover overlay',
+            it('keeps other overlays added after the hover overlay',
                 function() {
                     var hoverOverlay = createHoverOverlay();
                     var otherOverlay = new ol.Overlay({
