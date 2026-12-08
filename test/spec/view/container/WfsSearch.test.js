@@ -352,5 +352,89 @@ describe('BasiGX.view.container.WfsSearch', function() {
                 expect(zoomStub.calledOnce).to.be(true);
             });
         });
+
+        describe('#zoomToExtent', function() {
+            it('fits the view to the extent', function() {
+                var fitSpy = sinon.spy(testObjs.map.getView(), 'fit');
+                search.zoomToExtent([0, 0, 10, 10]);
+                expect(fitSpy.firstCall.args[0]).to.eql([0, 0, 10, 10]);
+                expect(fitSpy.firstCall.args[1]).to.eql({duration: 500});
+            });
+        });
+
+        describe('Grid rendering', function() {
+            it('renders the display field with a quicktip', function() {
+                var col = grid.getColumns()[1];
+                expect(col.renderer('Oak')).to.be(
+                    '<span data-qtip="Oak">Oak</span>');
+            });
+
+            it('updates the symbolizer when the widget attaches', function() {
+                sinon.stub(search, 'zoomToExtent');
+                search.searchTerm = 'oak';
+                search.showSearchResults(Ext.clone(featureCollection));
+                var record = grid.getStore().getAt(0);
+                var widgetCol = grid.getColumns()[0];
+                var gxRenderer = {update: sinon.spy()};
+                widgetCol.onWidgetAttach(widgetCol, gxRenderer, record);
+                var arg = gxRenderer.update.firstCall.args[0];
+                expect(arg.feature).to.be(record.olObject);
+                expect(arg.symbolizers).to.be.ok();
+            });
+
+            it('updates the style of a rendered symbolizer', function() {
+                var div = TestUtil.setupTestDiv();
+                var feature = new ol.Feature(new ol.geom.Point([0, 0]));
+                var renderer = Ext.create('GeoExt.component.FeatureRenderer', {
+                    renderTo: div,
+                    feature: feature
+                });
+                var style = new ol.style.Style();
+                search.updateRenderer(div, style);
+                var src = renderer.map.getLayers().getArray()[0].getSource();
+                expect(src.getFeatures()[0].getStyle()).to.be(style);
+                renderer.destroy();
+                TestUtil.teardownTestDiv(div);
+            });
+        });
+
+        describe('#handleKeyDown (typing)', function() {
+            it('restarts the delay on further input', function() {
+                var describeStub = sinon.stub(search, 'describeFeatureTypes');
+                var field = search.down('textfield');
+                field.setValue('oaks');
+                var firstTask = search.typeDelayTask;
+                var cancelSpy = sinon.spy(firstTask, 'cancel');
+                field.setValue('oaks2');
+                expect(cancelSpy.calledOnce).to.be(true);
+                expect(search.typeDelayTask).to.not.be(firstTask);
+                expect(search.searchTerm).to.be('oaks2');
+                search.typeDelayTask.cancel();
+                expect(describeStub.called).to.be(false);
+            });
+        });
+
+        describe('Highlighting (repeated events)', function() {
+            it('ignores repeated enter and leave events', function() {
+                var updateStub = sinon.stub(search, 'updateRenderer');
+                var flashStub = sinon.stub(BasiGX.util.Animate,
+                    'flashFeature');
+                var record = {
+                    olObject: new ol.Feature(new ol.geom.Point([0, 0]))
+                };
+                var tableView = {
+                    getSelection: function() {
+                        return [];
+                    }
+                };
+                search.highlightFeature(tableView, record, 'item');
+                search.highlightFeature(tableView, record, 'item');
+                expect(flashStub.calledOnce).to.be(true);
+                search.unhighlightFeature(tableView, record, 'item');
+                search.unhighlightFeature(tableView, record, 'item');
+                expect(updateStub.calledTwice).to.be(true);
+                flashStub.restore();
+            });
+        });
     });
 });

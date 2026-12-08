@@ -312,5 +312,85 @@ describe('BasiGX.view.container.OverpassSearch', function() {
                 expect(zoomStub.calledOnce).to.be(true);
             });
         });
+
+        describe('Grid rendering', function() {
+            it('renders cells with a quicktip', function() {
+                var cols = tagGrid.getColumns();
+                expect(cols[0].renderer('amenity=parking')).to.be(
+                    '<span data-qtip="amenity=parking">amenity=parking' +
+                    '</span>');
+                expect(cols[1].renderer('Parkplatz')).to.be(
+                    '<span data-qtip="Parkplatz">Parkplatz</span>');
+                var resultCol = resultGrid.getColumns()[1];
+                expect(resultCol.renderer('Rheinaue')).to.be(
+                    '<span data-qtip="Rheinaue">Rheinaue</span>');
+            });
+
+            it('updates the symbolizer when the widget attaches', function() {
+                sinon.stub(search, 'zoomToExtent');
+                search.showSearchResults(overpassResponse);
+                var record = resultGrid.getStore().getAt(0);
+                var widgetCol = resultGrid.getColumns()[0];
+                var gxRenderer = {update: sinon.spy()};
+                widgetCol.onWidgetAttach(widgetCol, gxRenderer, record);
+                var arg = gxRenderer.update.firstCall.args[0];
+                expect(arg.feature).to.be(record.olObject);
+                expect(arg.symbolizers).to.be.ok();
+            });
+
+            it('updates the style of a rendered symbolizer', function() {
+                var div = TestUtil.setupTestDiv();
+                var feature = new ol.Feature(new ol.geom.Point([0, 0]));
+                var renderer = Ext.create('GeoExt.component.FeatureRenderer', {
+                    renderTo: div,
+                    feature: feature
+                });
+                var style = new ol.style.Style();
+                search.updateRenderer(div, style);
+                var src = renderer.map.getLayers().getArray()[0].getSource();
+                expect(src.getFeatures()[0].getStyle()).to.be(style);
+                renderer.destroy();
+                TestUtil.teardownTestDiv(div);
+            });
+        });
+
+        describe('#handleKeyDown (typing)', function() {
+            it('restarts the delay on further input', function() {
+                var findStub = sinon.stub(search, 'findTagForSearchTerm');
+                var field = search.down('textfield');
+                field.setValue('park');
+                var firstTask = search.typeDelayTask;
+                var cancelSpy = sinon.spy(firstTask, 'cancel');
+                field.setValue('parki');
+                expect(cancelSpy.calledOnce).to.be(true);
+                expect(search.typeDelayTask).to.not.be(firstTask);
+                expect(search.searchTerm).to.be('parki');
+                search.typeDelayTask.cancel();
+                expect(findStub.called).to.be(false);
+            });
+        });
+
+        describe('Highlighting (repeated events)', function() {
+            it('ignores repeated enter and leave events', function() {
+                var updateStub = sinon.stub(search, 'updateRenderer');
+                var flashStub = sinon.stub(BasiGX.util.Animate,
+                    'flashFeature');
+                var record = {
+                    olObject: new ol.Feature(new ol.geom.Point([0, 0]))
+                };
+                var tableView = {
+                    getSelection: function() {
+                        return [];
+                    }
+                };
+                search.highlightFeature(tableView, record, 'item');
+                search.highlightFeature(tableView, record, 'item');
+                expect(flashStub.calledOnce).to.be(true);
+                search.unhighlightFeature(tableView, record, 'item');
+                search.unhighlightFeature(tableView, record, 'item');
+                expect(updateStub.calledTwice).to.be(true);
+                flashStub.restore();
+            });
+        });
     });
 });

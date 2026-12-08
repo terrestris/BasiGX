@@ -384,6 +384,70 @@ describe('BasiGX.view.container.NominatimSearch', function() {
                 expect(flashStub.calledWith(cluster)).to.be(true);
                 expect(updateStub.calledTwice).to.be(true);
             });
+            it('resets all rows with the cluster style on select',
+                function() {
+                    var feature = new ol.Feature(new ol.geom.Point([0, 0]));
+                    var record = {olObject: feature};
+                    var tableView = {
+                        getStore: function() {
+                            return {
+                                each: function(fn, scope) {
+                                    fn.call(scope, record);
+                                }
+                            };
+                        },
+                        getRowByRecord: function() {
+                            return 'row';
+                        }
+                    };
+                    var updateStub = sinon.stub(clustering, 'updateRenderer');
+                    sinon.stub(clustering, 'zoomToExtent');
+                    clustering.highlightSelectedFeature(tableView, record,
+                        'item');
+                    var rowStyle = updateStub.firstCall.args[1];
+                    expect(updateStub.firstCall.args[0]).to.be('row');
+                    expect(rowStyle[0].getText().getText()).to.be('');
+                    expect(feature.getStyle()).to.be(
+                        clustering.getSearchResultSelectFeatureStyle());
+                }
+            );
+        });
+
+        describe('Grid rendering', function() {
+            it('renders the display field with a quicktip', function() {
+                var col = search.down('grid').getColumns()[1];
+                expect(col.renderer('Bonn')).to.be(
+                    '<span data-qtip="Bonn">Bonn</span>');
+            });
+
+            it('updates the symbolizer when the widget attaches', function() {
+                sinon.stub(search, 'zoomToExtent');
+                search.searchTerm = 'bonn';
+                search.showSearchResults(results);
+                var grid = search.down('grid');
+                var record = grid.getStore().getAt(0);
+                var widgetCol = grid.getColumns()[0];
+                var gxRenderer = {update: sinon.spy()};
+                widgetCol.onWidgetAttach(widgetCol, gxRenderer, record);
+                var arg = gxRenderer.update.firstCall.args[0];
+                expect(arg.feature).to.be(record.olObject);
+                expect(arg.symbolizers).to.be.ok();
+            });
+
+            it('updates the style of a rendered symbolizer', function() {
+                var div = TestUtil.setupTestDiv();
+                var feature = new ol.Feature(new ol.geom.Point([0, 0]));
+                var renderer = Ext.create('GeoExt.component.FeatureRenderer', {
+                    renderTo: div,
+                    feature: feature
+                });
+                var style = new ol.style.Style();
+                search.updateRenderer(div, style);
+                var src = renderer.map.getLayers().getArray()[0].getSource();
+                expect(src.getFeatures()[0].getStyle()).to.be(style);
+                renderer.destroy();
+                TestUtil.teardownTestDiv(div);
+            });
         });
     });
 });
