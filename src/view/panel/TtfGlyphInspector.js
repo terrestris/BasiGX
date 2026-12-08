@@ -113,7 +113,8 @@ Ext.define('BasiGX.view.panel.TtfGlyphInspector', {
         if (typeof canvas === 'string') {
             canvas = document.getElementById(canvas);
         }
-        if (this.pixelRatio === 1) {
+        // e.g. there is no 'glyph-bg' canvas in the default template
+        if (!canvas || this.pixelRatio === 1) {
             return;
         }
         var oldWidth = canvas.width;

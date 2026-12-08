@@ -186,10 +186,7 @@ describe('BasiGX.view.panel.TtfGlyphInspector', function() {
             expect(pagination.querySelectorAll('span').length).to.be(0);
         });
 
-        // KNOWN BUG: on HiDPI screens (devicePixelRatio !== 1) afterrender
-        // calls enableHighDPICanvas('glyph-bg'), but no such element exists,
-        // so accessing `canvas.width` of `null` throws a TypeError.
-        it.skip('can be rendered on HiDPI screens', function() {
+        it('can be rendered on HiDPI screens', function() {
             expect(function() {
                 createInspector({pixelRatio: 2});
             }).to.not.throwException();
