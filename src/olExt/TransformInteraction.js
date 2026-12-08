@@ -79,15 +79,24 @@ Ext.define('BasiGX.olExt.TransformInteraction', {
      */
     ol.interaction.Transform = function(options) {
         if (!options) options = {};
-        var self = this;
+        // Change BasiGX: the OpenLayers classes are ES classes, so their
+        // constructor cannot be called on `this`. Create the instance like
+        // `super()` would and initialize it instead of `this`.
+        var proto = ol.interaction.Transform.prototype;
+        var self = Reflect.construct(ol.interaction.Pointer, [{
+            handleDownEvent: proto.handleDownEvent_,
+            handleDragEvent: proto.handleDragEvent_,
+            handleMoveEvent: proto.handleMoveEvent_,
+            handleUpEvent: proto.handleUpEvent_
+        }], ol.interaction.Transform);
 
-        this.selection_ = new ol.Collection();
+        self.selection_ = new ol.Collection();
 
         // Create a new overlay layer for the sketch
-        this.handles_ = new ol.Collection();
-        this.overlayLayer_ = new ol.layer.Vector({
+        self.handles_ = new ol.Collection();
+        self.overlayLayer_ = new ol.layer.Vector({
             source: new ol.source.Vector({
-                features: this.handles_,
+                features: self.handles_,
                 useSpatialIndex: false,
                 wrapX: false // For vector editing across the -180° and 180° meridians to work properly, this should be set to false
             }),
@@ -99,63 +108,59 @@ Ext.define('BasiGX.olExt.TransformInteraction', {
             },
         });
 
-        // Extend pointer
-        ol.interaction.Pointer.call(this, {
-            handleDownEvent: this.handleDownEvent_,
-            handleDragEvent: this.handleDragEvent_,
-            handleMoveEvent: this.handleMoveEvent_,
-            handleUpEvent: this.handleUpEvent_
-        });
-
         // Collection of feature to transform
-        this.features_ = options.features;
+        self.features_ = options.features;
         // Filter or list of layers to transform
-        if (typeof(options.filter)==='function') this._filter = options.filter;
-        this.layers_ = options.layers ? (options.layers instanceof Array) ? options.layers:[options.layers] : null;
+        if (typeof(options.filter)==='function') self._filter = options.filter;
+        self.layers_ = options.layers ? (options.layers instanceof Array) ? options.layers:[options.layers] : null;
 
-        this._handleEvent = options.condition || function() { return true; };
-        this.addFn_ = options.addCondition || function() { return false; };
+        self._handleEvent = options.condition || function() { return true; };
+        self.addFn_ = options.addCondition || function() { return false; };
         /* Translate when click on feature */
-        this.set('translateFeature', (options.translateFeature!==false));
+        self.set('translateFeature', (options.translateFeature!==false));
         /* Can translate the feature */
-        this.set('translate', (options.translate!==false));
+        self.set('translate', (options.translate!==false));
         /* Translate when click on the bounding box */
-        this.set('translateBBox', (options.translateBBox===true));
+        self.set('translateBBox', (options.translateBBox===true));
         /* Can stretch the feature */
-        this.set('stretch', (options.stretch!==false));
+        self.set('stretch', (options.stretch!==false));
         /* Can scale the feature */
-        this.set('scale', (options.scale!==false));
+        self.set('scale', (options.scale!==false));
         /* Can rotate the feature */
-        this.set('rotate', (options.rotate!==false));
+        self.set('rotate', (options.rotate!==false));
         /* Keep aspect ratio */
-        this.set('keepAspectRatio', (options.keepAspectRatio || function(e){ return e.originalEvent.shiftKey }));
+        self.set('keepAspectRatio', (options.keepAspectRatio || function(e){ return e.originalEvent.shiftKey }));
         /* Modify center */
-        this.set('modifyCenter', (options.modifyCenter || function(e){ return e.originalEvent.metaKey || e.originalEvent.ctrlKey }));
+        self.set('modifyCenter', (options.modifyCenter || function(e){ return e.originalEvent.metaKey || e.originalEvent.ctrlKey }));
         /* Prevent flip */
-        this.set('noFlip', (options.noFlip || false));
+        self.set('noFlip', (options.noFlip || false));
         /* Handle selection */
-        this.set('selection', (options.selection !== false));
+        self.set('selection', (options.selection !== false));
         /*  */
-        this.set('hitTolerance', (options.hitTolerance || 0));
+        self.set('hitTolerance', (options.hitTolerance || 0));
         /* Enable view rotated transforms */
-        this.set('enableRotatedTransform', (options.enableRotatedTransform || false));
+        self.set('enableRotatedTransform', (options.enableRotatedTransform || false));
 
 
         // Force redraw when changed
-        this.on ('propertychange', function() {
-            this.drawSketch_();
+        self.on ('propertychange', function() {
+            self.drawSketch_();
         });
 
         // Change BasiGX:
-        this.overlayLayer_.set(
+        self.overlayLayer_.set(
           BasiGX.util.Layer.KEY_DISPLAY_IN_LAYERSWITCHER,
           false
         );
 
         // setstyle
-        this.setDefaultStyle();
+        self.setDefaultStyle();
+    
+        return self;
     };
     inherits(ol.interaction.Transform, ol.interaction.Pointer);
+    // Change BasiGX: also inherit the static members
+    Object.setPrototypeOf(ol.interaction.Transform, ol.interaction.Pointer);
 
     /** Cursors for transform
      */
@@ -208,8 +213,12 @@ Ext.define('BasiGX.olExt.TransformInteraction', {
      * @api stable
      */
     ol.interaction.Transform.prototype.setActive = function(b) {
-        this.select(null);
-        this.overlayLayer_.setVisible(b);
+        // Change BasiGX: the parent constructor already calls setActive,
+        // before the overlay layer exists
+        if (this.overlayLayer_) {
+            this.select(null);
+            this.overlayLayer_.setVisible(b);
+        }
         ol.interaction.Pointer.prototype.setActive.call (this, b);
     };
 
