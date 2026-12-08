@@ -245,11 +245,14 @@ Ext.define('BasiGX.view.form.AddArcGISRest', {
             handler: function(btn) {
                 var view = btn.up('basigx-form-addarcgisrest');
                 view.resetState();
-                view.requestLayers()
-                    .then(
+                // nothing is requested for an invalid form or url
+                var request = view.requestLayers();
+                if (request) {
+                    request.then(
                         view.onGetServicesSuccess.bind(view),
                         view.onGetServicesFailure.bind(view)
                     );
+                }
             }
         }
     ],
@@ -428,7 +431,7 @@ Ext.define('BasiGX.view.form.AddArcGISRest', {
                             return acc;
                         }
                         return Ext.Array.merge(acc, conf);
-                    });
+                    }, []);
                 }
                 return Ext.Promise.resolve(configs);
             });
