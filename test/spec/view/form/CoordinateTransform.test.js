@@ -47,9 +47,7 @@ describe('BasiGX.view.form.CoordinateTransform', function() {
             inst.destroy();
         });
 
-        // KNOWN BUG: initComponent returns before callParent() if no
-        // coordinate systems are given, so the component is not initialised.
-        it.skip('can be rendered without coordinate systems', function() {
+        it('can be rendered without coordinate systems', function() {
             var warnStub = sinon.stub(Ext.log, 'warn');
             var inst;
             try {
@@ -280,9 +278,7 @@ describe('BasiGX.view.form.CoordinateTransform', function() {
             expect(getLayer().getSource().getFeatures().length).to.be(0);
         });
 
-        // KNOWN BUG: the reset button handler accesses the transform layer
-        // without checking whether it exists yet.
-        it.skip('can be reset before anything was transformed', function() {
+        it('can be reset before anything was transformed', function() {
             createForm({transformCenterOnRender: false});
             var btn = form.down('toolbar button');
             expect(function() {
