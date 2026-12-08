@@ -103,9 +103,7 @@ describe('BasiGX.view.button.SpatialOperatorDifference', function() {
             ]);
             expect(result).to.be(false);
         });
-        // KNOWN BUG: isValid() is called before isEmpty(); jsts throws a
-        // TypeError for empty polygons instead of returning false.
-        it.skip('returns false for an empty difference', function() {
+        it('returns false for an empty difference', function() {
             var result = btn.processSelectedGeometries([
                 new ol.Feature({
                     geometry: new ol.geom.Polygon(

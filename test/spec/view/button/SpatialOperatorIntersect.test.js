@@ -136,9 +136,7 @@ describe('BasiGX.view.button.SpatialOperatorIntersect', function() {
             expect(result[0].getGeometry().getArea()).to.be(1);
         });
 
-        // KNOWN BUG: isValid() is called before isEmpty(); jsts throws a
-        // TypeError for the empty intersection instead of returning false.
-        it.skip('returns false for disjoint geometries', function() {
+        it('returns false for disjoint geometries', function() {
             var result = btn.processSelectedGeometries([
                 square(0, 0, 1), square(5, 5, 1)
             ]);
