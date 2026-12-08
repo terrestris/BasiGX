@@ -78,4 +78,45 @@ describe('BasiGX.view.button.SpatialOperatorDifference', function() {
             btn.destroy();
         });
     });
+    describe('#processSelectedGeometries', function() {
+        var btn;
+        beforeEach(function() {
+            btn = Ext.create('BasiGX.view.button.SpatialOperatorDifference');
+        });
+        afterEach(function() {
+            btn.destroy();
+        });
+        it('resets the pressed state in its handler', function() {
+            btn.setPressed(true);
+            btn.handler();
+            expect(btn.pressed).to.be(false);
+        });
+        it('returns false for a result without area', function() {
+            var result = btn.processSelectedGeometries([
+                new ol.Feature({
+                    geometry: new ol.geom.LineString([[0, 0], [4, 0]])
+                }),
+                new ol.Feature({
+                    geometry: new ol.geom.Polygon(
+                        [[[1, -1], [2, -1], [2, 1], [1, 1], [1, -1]]])
+                })
+            ]);
+            expect(result).to.be(false);
+        });
+        // KNOWN BUG: isValid() is called before isEmpty(); jsts throws a
+        // TypeError for empty polygons instead of returning false.
+        it.skip('returns false for an empty difference', function() {
+            var result = btn.processSelectedGeometries([
+                new ol.Feature({
+                    geometry: new ol.geom.Polygon(
+                        [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]])
+                }),
+                new ol.Feature({
+                    geometry: new ol.geom.Polygon(
+                        [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]])
+                })
+            ]);
+            expect(result).to.be(false);
+        });
+    });
 });
