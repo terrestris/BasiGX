@@ -482,7 +482,7 @@ Ext.define('BasiGX.util.ConfigParser', {
                 layerType = 'Vector';
                 sourceType = 'Vector';
             } else if (layer.type === 'WMTS') {
-                layerType = 'WMTS';
+                layerType = 'Tile';
                 sourceType = 'WMTS';
             }
 
