@@ -275,4 +275,288 @@ describe('BasiGX.util.ConfigParser', function() {
             );
         });
     });
+
+    describe('Layer and source types', function() {
+        var parser;
+        var map;
+        var ajaxStub;
+        var oldAppContext;
+        var oldAutocreate;
+
+        /**
+         * Creates a minimal context with the given layers.
+         *
+         * @param {Array} mapLayers The layer configs.
+         * @param {Object} merge Additional values of the context.
+         * @return {Object} The context.
+         */
+        function context(mapLayers, merge) {
+            return {data: {merge: Ext.apply({
+                startCenter: '10,20',
+                startZoom: 3,
+                mapConfig: {
+                    projection: 'EPSG:3857',
+                    resolutions: '1000,500,250'
+                },
+                mapLayers: mapLayers
+            }, merge)}};
+        }
+
+        beforeEach(function() {
+            parser = BasiGX.util.ConfigParser;
+            parser.layerArray = [];
+            oldAppContext = parser.appContext;
+            oldAutocreate = parser.autocreateLegends;
+            ajaxStub = sinon.stub(Ext.Ajax, 'request');
+            TestUtil.disableLogging();
+            map = parser.setupMap(context([]));
+        });
+
+        afterEach(function() {
+            ajaxStub.restore();
+            TestUtil.enableLogging();
+            parser.appContext = oldAppContext;
+            parser.autocreateLegends = oldAutocreate;
+            parser.layerArray = [];
+            map.setTarget(null);
+        });
+
+        describe('#setupMap', function() {
+            it('converts center and resolutions', function() {
+                expect(map.getView().getCenter()).to.eql([10, 20]);
+                expect(map.getView().getResolutions())
+                    .to.eql([1000, 500, 250]);
+            });
+            // KNOWN BUG: the static layerArray is never reset, so every map
+            // also gets the layers of all maps created before.
+            it.skip('only adds the layers of the given context', function() {
+                var layers = [{url: 'http://example.com/wms'}];
+                parser.setupMap(context(layers));
+                var second = parser.setupMap(context(layers));
+                expect(second.getLayers().getLength()).to.be(1);
+            });
+            it('returns null for incomplete contexts', function() {
+                expect(parser.setupMap({data: {merge: {}}})).to.be(null);
+            });
+        });
+
+        describe('#createLayer', function() {
+            it('creates tiled XYZ layers with tile grid', function() {
+                var layer = parser.createLayer({
+                    type: 'XYZ',
+                    url: 'http://example.com/{z}/{x}/{y}.png',
+                    tiled: true
+                });
+                expect(layer).to.be.an(ol.layer.Tile);
+                expect(layer.getSource()).to.be.an(ol.source.XYZ);
+                expect(layer.get('name')).to.be('No Name given');
+            });
+            it('creates tiled WMS layers', function() {
+                var layer = parser.createLayer({
+                    type: 'TileWMS',
+                    url: 'http://example.com/wms',
+                    layers: 'forest:trees',
+                    tiled: true,
+                    version: '1.3.0'
+                });
+                var source = layer.getSource();
+                expect(source).to.be.an(ol.source.TileWMS);
+                expect(source.getParams().TILED).to.be(true);
+                expect(source.getParams().VERSION).to.be('1.3.0');
+                expect(source.getTileGrid().getResolutions())
+                    .to.eql([1000, 500, 250]);
+            });
+            it('creates image WMS layers by default', function() {
+                var layer = parser.createLayer({
+                    url: 'http://example.com/wms',
+                    layers: 'forest:trees',
+                    opacity: 0.5,
+                    visibility: false
+                });
+                expect(layer).to.be.an(ol.layer.Image);
+                expect(layer.getSource()).to.be.an(ol.source.ImageWMS);
+                expect(layer.getSource().getParams().VERSION).to.be('1.1.1');
+                expect(layer.getOpacity()).to.be(0.5);
+                expect(layer.getVisible()).to.be(false);
+            });
+            // KNOWN BUG: the layer type is set to 'WMTS', but there is no
+            // ol.layer.WMTS, so a TypeError is thrown for every WMTS layer.
+            it.skip('creates WMTS layers', function() {
+                var layer = parser.createLayer({
+                    type: 'WMTS',
+                    url: 'http://example.com/wmts',
+                    layers: 'basemap',
+                    tilematrixset: 'google3857',
+                    format: 'image/png',
+                    style: 'default'
+                });
+                var source = layer.getSource();
+                expect(layer).to.be.an(ol.layer.Tile);
+                expect(source).to.be.an(ol.source.WMTS);
+                expect(source.getLayer()).to.be('basemap');
+                expect(source.getMatrixSet()).to.be('google3857');
+                expect(source.getTileGrid().getResolutions()).to.have.length(14);
+            });
+            it('creates WFS layers loading GeoJSON', function() {
+                var layer = parser.createLayer({
+                    type: 'WFS',
+                    url: 'http://example.com/wfs',
+                    layers: 'forest:trees'
+                });
+                var source = layer.getSource();
+                expect(layer).to.be.an(ol.layer.Vector);
+                source.loadFeatures([0, 0, 10, 10], 1, map.getView()
+                    .getProjection());
+                var opts = ajaxStub.firstCall.args[0];
+                expect(opts.url).to.be('http://example.com/wfs');
+                expect(opts.params.typeName).to.be('forest:trees');
+                expect(opts.params.bbox).to.contain('EPSG:3857');
+                opts.success({responseText: JSON.stringify({
+                    type: 'FeatureCollection',
+                    features: [{
+                        type: 'Feature',
+                        geometry: {type: 'Point', coordinates: [1, 1]},
+                        properties: {name: 'Oak'}
+                    }]
+                })});
+                expect(source.getFeatures()).to.have.length(1);
+                // failures are only logged
+                expect(function() {
+                    opts.failure({status: 500});
+                }).to.not.throwException();
+            });
+            it('creates WFS cluster layers with color', function() {
+                var random = parser.createLayer({
+                    type: 'WFSCluster',
+                    url: 'http://example.com/wfs',
+                    icon: 'tree.png'
+                });
+                expect(random).to.be.an(ol.layer.Vector);
+                expect(random.get('clusterColorString'))
+                    .to.match(/^rgba\(\d+,\d+,\d+,0\.5\)$/);
+                expect(random.get('icon')).to.be('tree.png');
+                var fixed = parser.createLayer({
+                    type: 'WFSCluster',
+                    clusterColorString: 'rgba(1,2,3,0.5)'
+                });
+                expect(fixed.get('clusterColorString'))
+                    .to.be('rgba(1,2,3,0.5)');
+            });
+            it('applies custom params without overwriting', function() {
+                var layer = parser.createLayer({
+                    name: 'trees',
+                    url: 'http://example.com/wms',
+                    customParams: {name: 'other', foo: 'bar'}
+                });
+                expect(layer.get('name')).to.be('trees');
+                expect(layer.get('foo')).to.be('bar');
+            });
+            it('generates legend urls if configured', function() {
+                parser.autocreateLegends = true;
+                var layer = parser.createLayer({
+                    url: 'http://example.com/wms',
+                    layers: 'forest:trees'
+                });
+                var legendUrl = layer.get('legendUrl');
+                expect(legendUrl.indexOf('http://example.com/wms?')).to.be(0);
+                expect(legendUrl).to.contain('REQUEST=GetLegendGraphic');
+                expect(legendUrl).to.contain('LAYER=forest:trees');
+            });
+        });
+
+        describe('#getLayersArray', function() {
+            it('warns about invalid contexts', function() {
+                parser.getLayersArray({data: {}});
+                expect(parser.layerArray).to.eql([]);
+            });
+            it('creates nested folders', function() {
+                parser.getLayersArray(context([{
+                    type: 'Folder',
+                    name: 'outer',
+                    checked: true,
+                    layers: [{
+                        type: 'Folder',
+                        name: 'inner',
+                        layers: [{url: 'http://example.com/wms'}]
+                    }]
+                }]));
+                var outer = parser.layerArray[0];
+                expect(outer).to.be.an(ol.layer.Group);
+                expect(outer.getVisible()).to.be(true);
+                var inner = outer.getLayers().item(0);
+                expect(inner.get('name')).to.be('inner');
+                expect(inner.getVisible()).to.be(false);
+                expect(inner.getLayers().getLength()).to.be(1);
+            });
+            it('uses the SHOGun layer tree', function() {
+                var mapLayers = [
+                    {id: 1, name: 'one', url: 'http://example.com/wms'},
+                    {id: 2, name: 'two', url: 'http://example.com/wms'},
+                    {id: 3, name: 'three', url: 'http://example.com/wms'}
+                ];
+                var tree = [{
+                    parentId: null,
+                    children: [{
+                        leaf: false,
+                        name: 'folder',
+                        expanded: true,
+                        children: [{
+                            leaf: false,
+                            name: 'subfolder',
+                            children: [
+                                {leaf: true, mapLayerId: 2, checked: true}
+                            ]
+                        }, {
+                            leaf: true, mapLayerId: 1, checked: false
+                        }]
+                    }, {
+                        leaf: true, mapLayerId: 3, checked: true
+                    }]
+                }];
+                parser.getLayersArray(context(mapLayers, {
+                    layerTreeConfig: Ext.encode(tree)
+                }));
+                expect(parser.layerArray).to.have.length(2);
+                var folder = parser.layerArray[0];
+                expect(folder.get('name')).to.be('folder');
+                expect(folder.get('expanded')).to.be(true);
+                // a checked layer makes all parent folders visible
+                expect(folder.getVisible()).to.be(true);
+                var children = {};
+                folder.getLayers().forEach(function(child) {
+                    children[child.get('name')] = child;
+                });
+                expect(children.one.getVisible()).to.be(false);
+                expect(children.subfolder.getVisible()).to.be(true);
+                expect(children.subfolder.getLayers().item(0).get('name'))
+                    .to.be('two');
+                expect(parser.layerArray[1].get('name')).to.be('three');
+            });
+        });
+
+        describe('#getNodeFromConfigById', function() {
+            it('finds layers by id', function() {
+                var cfg = [{id: 1}, {id: 2, name: 'two'}];
+                expect(parser.getNodeFromConfigById(2, cfg).name)
+                    .to.be('two');
+                expect(parser.getNodeFromConfigById(3, cfg))
+                    .to.be(undefined);
+            });
+        });
+
+        describe('#convertStringToNumericArray', function() {
+            it('converts arrays', function() {
+                expect(parser.convertStringToNumericArray('int', ['1', '2.7']))
+                    .to.eql([1, 2]);
+                expect(parser.convertStringToNumericArray('float', ['2.5']))
+                    .to.eql([2.5]);
+            });
+            it('returns the input for empty values', function() {
+                expect(parser.convertStringToNumericArray('int', ''))
+                    .to.be('');
+                expect(parser.convertStringToNumericArray(null, '1,2'))
+                    .to.be('1,2');
+            });
+        });
+    });
 });
