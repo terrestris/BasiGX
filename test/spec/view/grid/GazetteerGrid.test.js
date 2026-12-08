@@ -170,9 +170,7 @@ describe('BasiGX.view.grid.GazetteerGrid', function() {
             expect(grid.hasListener('itemmouseleave')).to.be(false);
         });
 
-        // KNOWN BUG: unregisterListeners runs on 'hide', but nothing re-registers
-        // the item listeners on 'show', so the grid is dead after the first hide.
-        it.skip('re-enables its item listeners when shown again', function() {
+        it('re-enables its item listeners when shown again', function() {
             grid.hide();
             grid.show();
             expect(grid.hasListener('itemclick')).to.be(true);
