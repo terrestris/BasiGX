@@ -219,10 +219,7 @@ describe('BasiGX.util.Demonstration', function() {
                 }
             );
 
-            // KNOWN BUG: getComponent cancels the demo but returns undefined,
-            // moveMouseTo (and the other actions) then access
-            // component.getX() and throw a TypeError.
-            it.skip('#moveMouseTo cancels for missing components', function() {
+            it('#moveMouseTo cancels for missing components', function() {
                 var cancelStub = sinon.stub(Demo, 'cancelDemo');
                 var el = {animate: sinon.spy()};
                 expect(function() {
