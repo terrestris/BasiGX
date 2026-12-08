@@ -193,10 +193,7 @@ describe('BasiGX.view.MapLoadingStatusBar', function() {
                 expect(userFn.calledOnce).to.be(true);
                 expect(bar.loading).to.be(0);
             });
-            // KNOWN BUG: MapLoadingStatusBar.js incrementAndCheck passes
-            // waitConf.scope to Ext.Function.createSequence, which applies it
-            // to the second (internal) function, not to the user's fn.
-            it.skip('calls a configured fn in the configured scope',
+            it('calls a configured fn in the configured scope',
                 function() {
                     var scope = {};
                     var userFn = sinon.spy();
