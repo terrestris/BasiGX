@@ -49,6 +49,51 @@ describe('BasiGX.view.button.History', function() {
             }
         );
         Ext.supports.History = true;
+        after(function() {
+            myBtn.destroy();
+        });
+
+        it('does not navigate in legacy mode', function() {
+            var backStub = sinon.stub(window.history, 'back');
+            myBtn.fireEvent('click', myBtn);
+            backStub.restore();
+            expect(backStub.called).to.be(false);
+        });
+    });
+
+    describe('Navigation', function() {
+        var backStub;
+        var forwardStub;
+
+        beforeEach(function() {
+            backStub = sinon.stub(window.history, 'back');
+            forwardStub = sinon.stub(window.history, 'forward');
+        });
+
+        afterEach(function() {
+            backStub.restore();
+            forwardStub.restore();
+        });
+
+        it('navigates back on click', function() {
+            btn.fireEvent('click', btn);
+            expect(backStub.calledOnce).to.be(true);
+            expect(forwardStub.called).to.be(false);
+        });
+
+        it('navigates forward on click', function() {
+            btn.direction = 'FORWARD';
+            btn.fireEvent('click', btn);
+            expect(forwardStub.calledOnce).to.be(true);
+            expect(backStub.called).to.be(false);
+        });
+
+        it('ignores unknown directions', function() {
+            btn.direction = 'SIDEWAYS';
+            btn.fireEvent('click', btn);
+            expect(forwardStub.called).to.be(false);
+            expect(backStub.called).to.be(false);
+        });
     });
 
 });
