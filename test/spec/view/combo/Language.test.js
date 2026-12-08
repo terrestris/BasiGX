@@ -274,10 +274,7 @@ describe('BasiGX.view.combo.Language', function() {
             Ext.undefine('BasiGXTest.LangPlain');
             expect(spy.called).to.be(false);
         });
-        // KNOWN BUG: Language.js setAppLanguage reads `locale.config.data`
-        // for classes with an inline viewModel without checking that the
-        // locale has a `config` key -> TypeError.
-        it.skip('accepts locales without config for inline viewModels',
+        it('accepts locales without config for inline viewModels',
             function() {
                 expect(function() {
                     langCombo.setAppLanguage({
