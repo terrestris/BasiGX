@@ -430,6 +430,8 @@ Ext.define('BasiGX.util.ConfigParser', {
             }
             config = context.data.merge;
             me.appContext = config;
+            // start with the layers of this context only
+            me.layerArray = [];
 
             // TODO Refactor
             if (window.location.hash.indexOf('center') > 0) {
