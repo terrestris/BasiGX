@@ -461,11 +461,13 @@ Ext.define('BasiGX.view.container.NominatimSearch', {
                 me.setLoading(false);
                 if (Ext.isString(response.responseText)) {
                     results = Ext.decode(response.responseText);
-                } else if (Ext.isObject(response.responseText)) {
+                } else if (Ext.isObject(response.responseText) ||
+                    Ext.isArray(response.responseText)) {
                     results = response.responseText;
                 } else {
                     Ext.log.error('Error! Could not parse ' +
                         'nominatim response!');
+                    return;
                 }
                 me.fireEvent('nominatimResponse', results);
             },

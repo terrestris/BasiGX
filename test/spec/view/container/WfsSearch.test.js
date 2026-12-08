@@ -165,6 +165,16 @@ describe('BasiGX.view.container.WfsSearch', function() {
                 expect(fired.firstCall.args[0]).to.eql(describeResponse);
                 expect(fired.secondCall.args[0]).to.be(describeResponse);
             });
+            it('ignores unparseable responses', function() {
+                var errorStub = sinon.stub(Ext.log, 'error');
+                var fired = sinon.spy();
+                search.on('describeFeatureTypeResponse', fired);
+                search.describeFeatureTypes();
+                ajaxStub.firstCall.args[0].success({responseText: 42});
+                errorStub.restore();
+                expect(errorStub.calledOnce).to.be(true);
+                expect(fired.called).to.be(false);
+            });
             it('logs failed requests', function() {
                 var errorStub = sinon.stub(Ext.log, 'error');
                 search.describeFeatureTypes();
@@ -225,6 +235,16 @@ describe('BasiGX.view.container.WfsSearch', function() {
                 opts.success({responseText: featureCollection});
                 expect(fired.firstCall.args[0]).to.eql(featureCollection);
                 expect(fired.secondCall.args[0]).to.be(featureCollection);
+            });
+            it('ignores unparseable responses', function() {
+                var errorStub = sinon.stub(Ext.log, 'error');
+                var fired = sinon.spy();
+                search.on('getFeatureResponse', fired);
+                search.getFeatures(describeResponse);
+                ajaxStub.firstCall.args[0].success({responseText: 42});
+                errorStub.restore();
+                expect(errorStub.calledOnce).to.be(true);
+                expect(fired.called).to.be(false);
             });
             it('logs failed requests', function() {
                 var errorStub = sinon.stub(Ext.log, 'error');

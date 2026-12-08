@@ -153,10 +153,7 @@ describe('BasiGX.view.container.NominatimSearch', function() {
                 errorStub.restore();
                 expect(errorStub.calledOnce).to.be(true);
             });
-            // KNOWN BUG: after logging that the response could not be parsed,
-            // the event is still fired with `undefined`, which makes
-            // #showSearchResults throw a TypeError.
-            it.skip('handles unparseable responses', function() {
+            it('handles unparseable responses', function() {
                 var errorStub = sinon.stub(Ext.log, 'error');
                 search.triggerSearch();
                 var opts = ajaxStub.firstCall.args[0];

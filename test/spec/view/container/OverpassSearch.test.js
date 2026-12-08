@@ -119,6 +119,29 @@ describe('BasiGX.view.container.OverpassSearch', function() {
                 expect(infoStub.calledWith('Keine passenden Einträge gefunden'))
                     .to.be(true);
             });
+            it('ignores unparseable responses', function() {
+                var errorStub = sinon.stub(Ext.log, 'error');
+                var fired = sinon.spy();
+                search.on('tagfinderResponse', fired);
+                search.findTagForSearchTerm();
+                var opts = ajaxStub.firstCall.args[0];
+                expect(function() {
+                    opts.success({responseText: 42});
+                }).to.not.throwException();
+                errorStub.restore();
+                expect(errorStub.calledOnce).to.be(true);
+                expect(fired.called).to.be(false);
+            });
+            it('accepts already parsed arrays', function() {
+                search.findTagForSearchTerm();
+                ajaxStub.firstCall.args[0].success({responseText: [{
+                    isTag: true,
+                    prefLabel: 'amenity=bench',
+                    termRelated: {de: ['Bank']},
+                    countAll: 1
+                }]});
+                expect(tagGrid.getStore().getCount()).to.be(1);
+            });
             it('logs failed requests', function() {
                 var errorStub = sinon.stub(Ext.log, 'error');
                 search.findTagForSearchTerm();
@@ -158,6 +181,15 @@ describe('BasiGX.view.container.OverpassSearch', function() {
                 opts.success({responseText: overpassResponse});
                 expect(fired.firstCall.args[0]).to.eql(overpassResponse);
                 expect(fired.secondCall.args[0]).to.be(overpassResponse);
+            });
+            it('ignores unparseable responses', function() {
+                var errorStub = sinon.stub(Ext.log, 'error');
+                var fired = sinon.spy();
+                search.on('overpassResponse', fired);
+                search.triggerSearch(tagGrid, tagRecord);
+                ajaxStub.firstCall.args[0].success({responseText: 42});
+                errorStub.restore();
+                expect(fired.called).to.be(false);
             });
             it('logs failed requests', function() {
                 var errorStub = sinon.stub(Ext.log, 'error');
