@@ -249,6 +249,19 @@ describe('BasiGX.view.container.OverpassSearch', function() {
             });
         });
 
+        describe('Clustering', function() {
+            it('limits the radius of the cluster style', function() {
+                var clustering = Ext.create(
+                    'BasiGX.view.container.OverpassSearch',
+                    {clusterResults: true}
+                );
+                var styles = clustering.clusterStyleFn(3, 100);
+                clustering.destroy();
+                expect(styles[0].getImage().getRadius()).to.be(20);
+                expect(styles[0].getText().getText()).to.be('3');
+            });
+        });
+
         describe('Highlighting', function() {
             var feature;
             var record;

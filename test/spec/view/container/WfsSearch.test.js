@@ -123,6 +123,9 @@ describe('BasiGX.view.container.WfsSearch', function() {
             var cluster = new ol.Feature({features: [new ol.Feature()]});
             var style = clustering.clusterLayer.getStyle()(cluster);
             expect(style[0].getText().getText()).to.be('1');
+            // the radius is limited to half of the cluster distance
+            expect(clustering.clusterStyleFn(3, 100)[0].getImage()
+                .getRadius()).to.be(20);
             clustering.destroy();
         });
 
