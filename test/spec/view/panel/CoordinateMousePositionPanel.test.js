@@ -81,12 +81,6 @@ describe('BasiGX.view.panel.CoordinateMousePositionPanel', function() {
 
         afterEach(function() {
             if (panel && !panel.destroyed) {
-                // work around the known bug below: drop the empty `text`
-                // binding of the segmented button before destroying
-                var segmented = panel.down('segmentedbutton');
-                if (segmented && segmented.getBind()) {
-                    delete segmented.getBind().text;
-                }
                 panel.destroy();
             }
             fetchStub.restore();
@@ -175,10 +169,7 @@ describe('BasiGX.view.panel.CoordinateMousePositionPanel', function() {
                 expect(wgs84.epsgCode).to.be('EPSG:4326');
                 expect(wgs84.epsgUnit).to.be('degrees');
             });
-            // KNOWN BUG: the segmented button is created with the binding
-            // `{text: null}`, which lets ExtJS throw a TypeError in
-            // removeBindings when the panel is destroyed.
-            it.skip('can be destroyed with a segmented button', function() {
+            it('can be destroyed with a segmented button', function() {
                 panel.generateCrsChangeButtonGroup([defs.mercator, defs.wgs84]);
                 expect(function() {
                     panel.destroy();
