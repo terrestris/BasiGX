@@ -407,23 +407,14 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
             var cleanedFeatureType = me.cleanUpFeatureDataTypes(featureTypes);
             var url = me.getCombo().getWfsServerUrl();
             var xml = me.setupXmlPostBody(cleanedFeatureType, ns);
-            var features;
+            // the results of all requests are fired together below
             return Ext.Ajax.request({
                 url: url,
                 method: 'POST',
                 headers: BasiGX.util.CSRF.getHeader(),
                 xmlData: xml,
-                success: function(response) {
+                success: function() {
                     me.setLoading(false);
-                    if (Ext.isString(response.responseText)) {
-                        features = Ext.decode(response.responseText).features;
-                    } else if (Ext.isObject(response.responseText)) {
-                        features = response.responseText.features;
-                    } else {
-                        Ext.log.error('Error! Could not parse ' +
-                            'GetFeature response!');
-                    }
-                    me.fireEvent('getFeatureResponse', features);
                 },
                 failure: function(response) {
                     me.setLoading(false);
@@ -521,6 +512,8 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                 '</ogc:BBOX>';
         }
 
+        // the search term is put into the XML, so it must be escaped
+        var searchTerm = Ext.String.htmlEncode(me.searchTerm || '');
         var xml =
             '<wfs:GetFeature service="WFS" version="1.1.0" ' +
             'outputFormat="application/json" ' +
@@ -550,7 +543,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                     prop.name +
                                 '</ogc:PropertyName>' +
                                 '<ogc:Literal>' +
-                                    '*' + me.searchTerm + '*' +
+                                    '*' + searchTerm + '*' +
                                 '</ogc:Literal>' +
                             '</ogc:PropertyIsLike>';
                         break;
@@ -571,7 +564,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                         '</ogc:PropertyName>' +
                                     '</ogc:Function>' +
                                     '<ogc:Literal>' +
-                                        '*' + me.searchTerm.toLowerCase() +
+                                        '*' + searchTerm.toLowerCase() +
                                         '*' +
                                     '</ogc:Literal>' +
                                 '</ogc:PropertyIsLike>';
@@ -585,7 +578,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                         '</ogc:PropertyName>' +
                                     '</ogc:Function>' +
                                     '<ogc:Literal>' +
-                                        '*' + me.searchTerm.toLowerCase() +
+                                        '*' + searchTerm.toLowerCase() +
                                         '*' +
                                     '</ogc:Literal>' +
                                 '</ogc:PropertyIsLike>';
@@ -640,7 +633,9 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
 
         var ftName = featureType.typeName;
         var layer = searchLayers.find(function(l) {
-            var layerName = l.getSource().getParams().LAYERS;
+            var source = l.getSource();
+            var layerName = source && source.getParams &&
+                source.getParams().LAYERS;
             return layerName && layerName.indexOf(ftName) > -1;
         });
 
@@ -695,8 +690,11 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                     var layer;
                     if (ftName) {
                         layer = searchLayers.find(function(l) {
-                            var layerName = l.getSource().getParams().LAYERS;
-                            return layerName && layerName.indexOf(ftName) > -1;
+                            var source = l.getSource();
+                            var layerName = source && source.getParams &&
+                                source.getParams().LAYERS;
+                            return layerName &&
+                                layerName.indexOf(ftName) > -1;
                         });
                     }
                     if (layer) {
@@ -834,14 +832,16 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
 
             if (me.getZoomToSearchResults()) {
                 var scale = me.getZoomToScale()[geom.getType().toLowerCase()];
-                var zoom;
+                var minResolution;
                 if (scale) {
                     var units = olView.getProjection().getUnits();
-                    zoom = BasiGX.util.Map.getResolutionForScale(scale, units);
+                    minResolution = BasiGX.util.Map.getResolutionForScale(
+                        scale, units);
                 }
+                // ol.View#fit has no zoom option, limit the resolution
                 olView.fit(geom, {
                     duration: 500,
-                    zoom: zoom
+                    minResolution: minResolution
                 });
             } else {
                 olView.setCenter([x, y]);
