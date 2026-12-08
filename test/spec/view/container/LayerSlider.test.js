@@ -10,9 +10,16 @@ describe('BasiGX.view.container.LayerSlider', function() {
             var cfg = {
                 layerNames: ['a', 'b']
             };
+            var testObjs = TestUtil.setupTestObjects();
+            var mapStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
+            var errorStub = sinon.stub(Ext.log, 'error');
             var inst = Ext.create('BasiGX.view.container.LayerSlider', cfg);
             expect(inst).to.be.a(BasiGX.view.container.LayerSlider);
             inst.destroy();
+            errorStub.restore();
+            mapStub.restore();
+            TestUtil.teardownTestObjects(testObjs);
         });
     });
 
@@ -107,9 +114,7 @@ describe('BasiGX.view.container.LayerSlider', function() {
                     'Could not detect all layers'
                 );
             });
-            // KNOWN BUG: LayerSlider.js initComponent logs the missing
-            // layerNames but then reads `me.layerNames.length` -> TypeError.
-            it.skip('logs an error without layerNames', function() {
+            it('logs an error without layerNames', function() {
                 expect(function() {
                     createSlider({});
                 }).to.not.throwException();
@@ -188,10 +193,7 @@ describe('BasiGX.view.container.LayerSlider', function() {
                 expect(layerA.getOpacity()).to.be(1);
                 expect(layerC.getOpacity()).to.be(0);
             });
-            // KNOWN BUG: LayerSlider.js changeHandler normalises the value
-            // with layers.length instead of layers.length - 1 if there is no
-            // off state, so the opacities are wrong (here 0 and 1, later > 1).
-            it.skip('crossfades evenly between the layers', function() {
+            it('crossfades evenly between the layers', function() {
                 getSingle().setValue(50);
                 expect(layerA.getOpacity()).to.be(0.5);
                 expect(layerC.getOpacity()).to.be(0.5);
