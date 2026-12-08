@@ -84,6 +84,7 @@ Ext.define('BasiGX.view.form.CoordinateTransform', {
 
         if (Ext.isEmpty(me.getCoordinateSystemsToUse())) {
             Ext.log.warn('No coordinatesystems given to Component');
+            me.callParent();
             return;
         }
 
@@ -213,7 +214,10 @@ Ext.define('BasiGX.view.form.CoordinateTransform', {
             view.reset();
             var transformvectorlayer = BasiGX.util.Layer.getLayerByName(
                 'transformvectorlayer');
-            transformvectorlayer.getSource().clear();
+            // the layer only exists after the first transformation
+            if (transformvectorlayer) {
+                transformvectorlayer.getSource().clear();
+            }
         }
     }],
 
