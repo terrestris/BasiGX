@@ -122,10 +122,7 @@ describe('BasiGX.view.button.DigitizeModifyObject', function() {
                 modifyStub.restore();
             });
 
-            // KNOWN BUG: ol.interaction.Select replaces the style of selected
-            // features with its own style function, so the select listener's
-            // feature.getStyle().getText() throws a TypeError.
-            it.skip('modifies the text of postits selected by the interaction',
+            it('modifies the text of postits selected by the interaction',
                 function() {
                     var modifyStub = sinon.stub(btn, 'modifyPostit');
                     btn.toggle(true);
@@ -196,9 +193,7 @@ describe('BasiGX.view.button.DigitizeModifyObject', function() {
                 expect(postit.getStyle().getText().getText()).to.be('old');
             });
 
-            // KNOWN BUG: accepting a too long text calls
-            // setPostitStyleAndTextOnFeature, which this class lacks.
-            it.skip('accepts a too long text if confirmed', function() {
+            it('accepts a too long text if confirmed', function() {
                 btn.setPostitTextMaxLength(3);
                 var postit = createPostit('old');
                 btn.modifyPostit(postit, 'old');
