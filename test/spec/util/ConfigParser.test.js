@@ -191,7 +191,8 @@ describe('BasiGX.util.ConfigParser', function() {
         });
         it('added correct number of layers to map on ' +
            'setupMap method call', function() {
-            expect(map.getLayers().getLength()).to.be(8);
+            // the two top level folders of the context
+            expect(map.getLayers().getLength()).to.be(2);
         });
         it('assigned correct projection to map on ' +
            'setupMap method call', function() {
@@ -327,9 +328,7 @@ describe('BasiGX.util.ConfigParser', function() {
                 expect(map.getView().getResolutions())
                     .to.eql([1000, 500, 250]);
             });
-            // KNOWN BUG: the static layerArray is never reset, so every map
-            // also gets the layers of all maps created before.
-            it.skip('only adds the layers of the given context', function() {
+            it('only adds the layers of the given context', function() {
                 var layers = [{url: 'http://example.com/wms'}];
                 parser.setupMap(context(layers));
                 var second = parser.setupMap(context(layers));
