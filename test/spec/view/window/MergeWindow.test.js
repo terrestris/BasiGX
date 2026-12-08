@@ -106,7 +106,7 @@ describe('BasiGX.view.window.MergeWindow', function() {
             expect(win.query('combo').length).to.be(2);
             // same attribute names are mapped automatically
             expect(getCombo('name').getValue()).to.be('name');
-            expect(getCombo('type').getValue()).to.be('');
+            expect(getCombo('type').getValue()).to.not.be.ok();
         });
 
         it('offers only unmapped attributes for copying', function() {

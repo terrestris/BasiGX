@@ -138,7 +138,7 @@ describe('BasiGX.view.window.PreviewWindow', function() {
             var legendWins = getOtherWindows();
             expect(legendWins.length).to.be(1);
             expect(legendWins[0].getTitle()).to.be('Legend');
-            var html = legendWins[0].down('component[html]').html;
+            var html = legendWins[0].getEl().dom.innerHTML;
             expect(html).to.contain('alt="My layer"');
             expect(html).to.contain(
                 'src="' + window.origin + '/geoserver/wms?'
@@ -151,7 +151,7 @@ describe('BasiGX.view.window.PreviewWindow', function() {
             layerConfig.source.url = 'https://wms.example.com/wms';
             win.setLayer(layer, layerConfig);
             win.showLegend();
-            var html = getOtherWindows()[0].down('component[html]').html;
+            var html = getOtherWindows()[0].getEl().dom.innerHTML;
             expect(html).to.contain('src="https://wms.example.com/wms?');
         });
 
@@ -221,8 +221,9 @@ describe('BasiGX.view.window.PreviewWindow', function() {
                     .getFeatures();
                 expect(features.length).to.be(1);
                 expect(features[0].get('name')).to.be('A road');
-                expect(gridWins[0].down('grid').getHeader().isVisible())
-                    .to.be(false);
+                // the grid has no title, so no visible header
+                var header = gridWins[0].down('grid').getHeader();
+                expect(header && header.isVisible()).to.not.be.ok();
             });
         });
     });

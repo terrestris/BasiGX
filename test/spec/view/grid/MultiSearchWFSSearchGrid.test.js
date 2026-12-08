@@ -10,10 +10,15 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
         });
 
         it('can be instantiated', function() {
+            var testObjs = TestUtil.setupTestObjects();
+            var mapStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
             var inst = Ext.create('BasiGX.view.grid.MultiSearchWFSSearchGrid');
             expect(inst).to.be.a(BasiGX.view.grid.MultiSearchWFSSearchGrid);
             // teardown
             inst.destroy();
+            mapStub.restore();
+            TestUtil.teardownTestObjects(testObjs);
         });
     });
 
