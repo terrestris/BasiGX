@@ -315,10 +315,7 @@ describe('BasiGX.view.container.NominatimSearch', function() {
                 clustering.destroy();
             });
 
-            // KNOWN BUG: the style reads the private `distance_` of the
-            // cluster source, which does not exist in OpenLayers 8 anymore,
-            // so the radius is never limited.
-            it.skip('limits the radius of the cluster style', function() {
+            it('limits the radius of the cluster style', function() {
                 var styles = clustering.clusterStyleFn(3, 100);
                 var image = styles[0].getImage();
                 expect(image.getRadius()).to.be(20);

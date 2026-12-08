@@ -172,16 +172,13 @@ Ext.define('BasiGX.view.container.NominatimSearch', {
         /**
          * Returns an array of styles.
          *
-         * TODO Are we accessing a private property here?
-         *      `getSource().distance_` => this should be changed.
-         *
          * @param {Number} amount The amount.
          * @param {Number} radius The radius.
          * @return {Array<ol.style.Style>} The generated styles.
          */
         clusterStyleFn: function(amount, radius) {
             // set maxradius
-            var maxRadius = this.clusterLayer.getSource().distance_ / 2;
+            var maxRadius = this.clusterLayer.getSource().getDistance() / 2;
             if (radius > maxRadius) {
                 radius = maxRadius;
             }
