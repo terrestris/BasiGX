@@ -133,10 +133,7 @@ describe('BasiGX.util.WFST', function() {
                 });
         });
 
-        // KNOWN BUG: a response without transaction summary and without
-        // ows:ExceptionText raises a TypeError in the success callback, so
-        // the returned promise never settles.
-        it.skip('rejects unparseable responses', function() {
+        it('rejects unparseable responses', function() {
             ajaxResponse.responseText = '<foo/>';
             return util.transact({layer: layer, wfstInserts: [feature]})
                 .then(function() {
