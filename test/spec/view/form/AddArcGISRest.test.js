@@ -399,10 +399,7 @@ describe('BasiGX.view.form.AddArcGISRest', function() {
                 });
             });
 
-            // KNOWN BUG: loadLayersOfFeatureServers uses Ext.Array.reduce
-            // without initial value; if the first FeatureServer fails, the
-            // result is undefined and no layers at all are listed.
-            it.skip('lists services if first feature server fails', function() {
+            it('lists services if first feature server fails', function() {
                 ajaxStub.returns(Ext.Promise.reject({status: 500}));
                 createForm();
                 form.onGetServicesSuccess(fakeResponse({
@@ -468,9 +465,7 @@ describe('BasiGX.view.form.AddArcGISRest', function() {
                 });
             });
 
-            // KNOWN BUG: requestLayers returns undefined for invalid URLs, but
-            // the requestLayersBtn handler calls `.then` on the return value.
-            it.skip('request button handles invalid urls', function() {
+            it('request button handles invalid urls', function() {
                 createForm();
                 form.down('textfield[name=url]').setValue(
                     'https://example.com/wms'
