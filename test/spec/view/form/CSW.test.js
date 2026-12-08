@@ -270,4 +270,294 @@ describe('BasiGX.view.form.CSW', function() {
             });
         });
     });
+
+    describe('Requests and responses', function() {
+        var CSW = 'https://csw.example.com/csw';
+        var form;
+        var warnStub;
+        var ajaxStub;
+
+        var SE_REPORT = '<?xml version="1.0" encoding="UTF-8"?>' +
+            '<ServiceExceptionReport version="1.2.0">' +
+            '<ServiceException>Broken query</ServiceException>' +
+            '</ServiceExceptionReport>';
+
+        /**
+         * Returns a GetRecords response with the passed records.
+         *
+         * @param {String} records The csw:Record elements.
+         * @return {String} The response.
+         */
+        function getRecordsResponse(records) {
+            return '<?xml version="1.0" encoding="UTF-8"?>' +
+                '<csw:GetRecordsResponse ' +
+                'xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" ' +
+                'xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+                '<csw:SearchResults>' + records + '</csw:SearchResults>' +
+                '</csw:GetRecordsResponse>';
+        }
+
+        /**
+         * Creates the form, rendered to the body.
+         *
+         * @param {Object} cfg Additional config.
+         */
+        function createForm(cfg) {
+            form = Ext.create('BasiGX.view.form.CSW', Ext.apply({
+                renderTo: Ext.getBody(),
+                defaultUrl: CSW
+            }, cfg));
+        }
+
+        beforeEach(function() {
+            warnStub = sinon.stub(BasiGX, 'warn');
+            ajaxStub = sinon.stub(Ext.Ajax, 'request');
+        });
+
+        afterEach(function() {
+            if (form) {
+                form.destroy();
+                form = null;
+            }
+            warnStub.restore();
+            ajaxStub.restore();
+        });
+
+        describe('#requestGetRecords', function() {
+            it('does nothing without a url', function() {
+                createForm();
+                form.down('textfield[name=cswUrl]').setValue('');
+                form.requestGetRecords();
+                expect(ajaxStub.called).to.be(false);
+            });
+
+            it('posts a GetRecords request with the search text', function() {
+                createForm();
+                form.down('textfield[name=searchtext]').setValue('rivers');
+                form.requestGetRecords();
+                var opts = ajaxStub.firstCall.args[0];
+                expect(opts.url).to.be(CSW);
+                expect(opts.method).to.be('POST');
+                expect(opts.xmlData).to.contain('<csw:GetRecords');
+                expect(opts.xmlData).to.contain(
+                    '<Literal>%rivers%</Literal>'
+                );
+                expect(opts.useDefaultXhrHeader).to.be(false);
+                expect(opts.disableCaching).to.be(true);
+                expect(opts.success).to.be(form.onGetRecordsSuccess);
+                expect(opts.failure).to.be(form.onGetRecordsFailure);
+                expect(opts.scope).to.be(form);
+            });
+
+            it('respects ajaxProxy and cswBaseUrls', function() {
+                createForm({
+                    ajaxProxy: 'https://proxy.example.com/?url=',
+                    cswBaseUrls: [CSW, 'https://other.example.com/csw'],
+                    additionalRequestParams: {timeout: 1234}
+                });
+                form.requestGetRecords();
+                var opts = ajaxStub.firstCall.args[0];
+                expect(opts.url).to.be('https://proxy.example.com/?url=' + CSW);
+                expect(opts.timeout).to.be(1234);
+            });
+
+            it('removes previously found services', function() {
+                createForm();
+                form.fillAvailableLayersFieldset([{url: CSW, name: 'a'}]);
+                form.requestGetRecords();
+                var fs = form.down('[name=fs-available-layers]');
+                expect(fs.items.getCount()).to.be(0);
+            });
+
+            it('is triggered by ENTER in the search field', function() {
+                createForm();
+                var reqSpy = sinon.spy(form, 'requestGetRecords');
+                var field = form.down('textfield[name=searchtext]');
+                var evt = {
+                    ENTER: 13,
+                    getKey: function() {
+                        return this.key;
+                    },
+                    preventDefault: sinon.spy()
+                };
+                evt.key = 65;
+                field.fireEvent('specialkey', field, evt);
+                expect(reqSpy.called).to.be(false);
+                evt.key = 13;
+                field.fireEvent('specialkey', field, evt);
+                expect(reqSpy.callCount).to.be(1);
+                expect(evt.preventDefault.callCount).to.be(1);
+                reqSpy.restore();
+            });
+
+            it('is triggered by the request button', function() {
+                createForm();
+                form.lastErrorMsgKey = 'msgForbidden';
+                var btn = form.down('button[name=requestLayersBtn]');
+                btn.handler.call(btn, btn);
+                expect(form.lastErrorMsgKey).to.be(null);
+                expect(ajaxStub.callCount).to.be(1);
+            });
+        });
+
+        describe('#onGetRecordsSuccess', function() {
+            it('creates buttons for WMS records', function() {
+                createForm();
+                form.onGetRecordsSuccess({responseText: getRecordsResponse(
+                    '<csw:Record><dc:title>Rivers</dc:title>' +
+                    '<dc:description>All rivers</dc:description>' +
+                    '<dc:URI protocol="OGC:WMS" name="rivers">' +
+                    'https://wms.example.com/wms</dc:URI></csw:Record>' +
+                    '<csw:Record>' +
+                    '<dc:URI protocol="OGC:WMS-1.3.0-http-get-map" ' +
+                    'name="lakes">https://wms.example.com/lakes</dc:URI>' +
+                    '</csw:Record>' +
+                    '<csw:Record><dc:title>WFS only</dc:title>' +
+                    '<dc:URI protocol="OGC:WFS" name="x">' +
+                    'https://wfs.example.com</dc:URI></csw:Record>' +
+                    '<csw:Record><dc:title>No URI</dc:title></csw:Record>'
+                )});
+                var fs = form.down('[name=fs-available-layers]');
+                expect(fs.isVisible()).to.be(true);
+                var buttons = fs.query('button');
+                expect(buttons.length).to.be(2);
+                expect(buttons[0].getText()).to.be('Rivers');
+                expect(buttons[0].layer).to.eql({
+                    url: 'https://wms.example.com/wms',
+                    name: 'rivers',
+                    title: 'Rivers',
+                    description: 'All rivers'
+                });
+                // falls back to the name
+                expect(buttons[1].getText()).to.be('lakes');
+                expect(warnStub.called).to.be(false);
+            });
+
+            it('warns if no WMS was found', function() {
+                createForm();
+                form.onGetRecordsSuccess({
+                    responseText: getRecordsResponse('')
+                });
+                expect(warnStub.firstCall.args[0]).to.be(
+                    form.getViewModel().get('errorNoServiceFound')
+                );
+            });
+
+            it('treats exception reports as failure', function() {
+                createForm();
+                var failStub = sinon.stub(form, 'onGetRecordsFailure');
+                var response = {status: 200, responseText: SE_REPORT};
+                form.onGetRecordsSuccess(response);
+                expect(failStub.calledWith(response)).to.be(true);
+                failStub.restore();
+            });
+
+            it('warns if the response cannot be parsed', function() {
+                createForm();
+                var parseStub = sinon.stub(
+                    window.DOMParser.prototype, 'parseFromString'
+                ).throws(new Error('broken'));
+                form.onGetRecordsSuccess({responseText: 'foo'});
+                parseStub.restore();
+                expect(warnStub.firstCall.args[0]).to.be(
+                    form.getViewModel().get('errorCouldntParseResponse')
+                );
+            });
+        });
+
+        describe('#onGetRecordsFailure', function() {
+            it('warns with exception details', function() {
+                createForm();
+                form.onGetRecordsFailure({
+                    status: 200,
+                    responseText: SE_REPORT
+                });
+                expect(form.lastErrorMsgKey).to.be('msgServiceException');
+                var msg = warnStub.firstCall.args[0];
+                var vm = form.getViewModel();
+                expect(msg).to.contain(vm.get('errorRequestFailed'));
+                expect(msg).to.contain(vm.get('msgServiceException'));
+                expect(msg).to.contain('<ul><li>Broken query</li></ul>');
+            });
+
+            it('detects timeouts and http errors', function() {
+                createForm();
+                form.onGetRecordsFailure({status: 0, timedout: true});
+                expect(form.lastErrorMsgKey).to.be('msgRequestTimedOut');
+                form.onGetRecordsFailure({status: 404});
+                expect(form.lastErrorMsgKey).to.be('msgFileNotFound');
+                expect(warnStub.secondCall.args[0]).to.contain(
+                    form.getViewModel().get('msgFileNotFound')
+                );
+            });
+
+            it('handles unparseable exception reports', function() {
+                createForm();
+                var parseStub = sinon.stub(
+                    window.DOMParser.prototype, 'parseFromString'
+                ).throws(new Error('broken'));
+                var logStub = sinon.stub(Ext.Logger, 'warn');
+                var details = form.exceptionDetailsFromReport(SE_REPORT);
+                parseStub.restore();
+                logStub.restore();
+                expect(details).to.eql([]);
+                expect(logStub.callCount).to.be(1);
+            });
+
+            it('detects exception reports', function() {
+                createForm();
+                expect(form.isServiceExceptionReport('')).to.be(false);
+                expect(form.isServiceExceptionReport('<csw:foo/>'))
+                    .to.be(false);
+                expect(form.isServiceExceptionReport(SE_REPORT)).to.be(true);
+            });
+        });
+
+        describe('#getWmsLayer', function() {
+            var capsStub;
+
+            beforeEach(function() {
+                capsStub = sinon.stub(
+                    BasiGX.view.form.AddWms.prototype, 'requestGetCapabilities'
+                );
+            });
+
+            afterEach(function() {
+                capsStub.restore();
+            });
+
+            it('opens an AddWms form for the clicked service', function() {
+                createForm();
+                form.fillAvailableLayersFieldset([
+                    {url: 'https://wms.example.com/a', name: 'a'},
+                    {url: 'https://wms.example.com/b', name: 'b'}
+                ]);
+                var buttons = form.query('[name=fs-available-layers] button');
+                buttons[0].handler.call(buttons[0], buttons[0]);
+                var addWms = form.down('basigx-form-addwms');
+                expect(addWms).to.be.ok();
+                expect(addWms.isVisible()).to.be(true);
+                expect(addWms.getDefaultUrl()).to.be(
+                    'https://wms.example.com/a'
+                );
+                expect(capsStub.callCount).to.be(1);
+
+                buttons[1].handler.call(buttons[1], buttons[1]);
+                expect(form.query('basigx-form-addwms').length).to.be(1);
+                expect(addWms.getDefaultUrl()).to.be(
+                    'https://wms.example.com/b'
+                );
+                expect(addWms.down('textfield[name=url]').getValue()).to.be(
+                    'https://wms.example.com/b'
+                );
+                expect(capsStub.callCount).to.be(2);
+
+                // a reset of the state hides the AddWms form again
+                form.resetState();
+                expect(addWms.isVisible()).to.be(false);
+                expect(form.down('[name=fs-available-layers]').isVisible())
+                    .to.be(false);
+            });
+        });
+    });
 });
