@@ -379,9 +379,7 @@ describe('BasiGX.util.ConfigParser', function() {
                 expect(layer.getOpacity()).to.be(0.5);
                 expect(layer.getVisible()).to.be(false);
             });
-            // KNOWN BUG: the layer type is set to 'WMTS', but there is no
-            // ol.layer.WMTS, so a TypeError is thrown for every WMTS layer.
-            it.skip('creates WMTS layers', function() {
+            it('creates WMTS layers', function() {
                 var layer = parser.createLayer({
                     type: 'WMTS',
                     url: 'http://example.com/wmts',
