@@ -5,9 +5,12 @@ describe('BasiGX.view.button.Measure', function() {
     var btn;
     var buttonDiv;
     var testObjs;
+    var getMapCmpStub;
 
     beforeEach(function() {
         testObjs = TestUtil.setupTestObjects();
+        getMapCmpStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+            .returns(testObjs.mapComponent);
         buttonDiv = TestUtil.setupTestDiv();
         btn = Ext.create('BasiGX.view.button.Measure', {
             renderTo: buttonDiv
@@ -15,10 +18,11 @@ describe('BasiGX.view.button.Measure', function() {
     });
 
     afterEach(function() {
-        TestUtil.teardownTestObjects(testObjs);
         if (btn) {
             btn.destroy();
         }
+        getMapCmpStub.restore();
+        TestUtil.teardownTestObjects(testObjs);
         TestUtil.teardownTestDiv(buttonDiv);
     });
 
@@ -368,5 +372,340 @@ describe('BasiGX.view.button.Measure', function() {
             var area = btn.formatArea(geom);
             expect(area).to.be('24.94 m<sup>2</sup>');
         });
+    });
+
+    describe('#btnTooltipByType', function() {
+        it('returns the tooltip binding for supported measureTypes',
+            function() {
+                btn.measureType = 'line';
+                expect(btn.btnTooltipByType()).to.be('{tooltipLine}');
+                btn.measureType = 'polygon';
+                expect(btn.btnTooltipByType()).to.be('{tooltipPoly}');
+                btn.measureType = 'angle';
+                expect(btn.btnTooltipByType()).to.be('{tooltipAngle}');
+                btn.measureType = 'humpty-dumpty';
+                expect(btn.btnTooltipByType()).to.be(undefined);
+            }
+        );
+    });
+
+    describe('#drawInteractionByMeasureType', function() {
+        it('never draws freehand', function() {
+            expect(btn.drawAction.freehandCondition_()).to.be(false);
+        });
+        it('limits angle measurements to two points', function() {
+            btn.measureType = 'angle';
+            var draw = btn.drawInteractionByMeasureType();
+            expect(draw.maxPoints_).to.be(2);
+        });
+    });
+
+    describe('#onDrawInteractionActiveChange', function() {
+        it('creates and removes the tooltips', function() {
+            var overlays = testObjs.map.getOverlays();
+            btn.drawAction.setActive(true);
+            expect(btn.helpTooltip).to.be.an(ol.Overlay);
+            expect(btn.measureTooltip).to.be.an(ol.Overlay);
+            expect(overlays.getArray()).to.contain(btn.helpTooltip);
+            expect(overlays.getArray()).to.contain(btn.measureTooltip);
+            btn.drawAction.setActive(false);
+            expect(btn.helpTooltip).to.be(null);
+            expect(btn.measureTooltip).to.be(null);
+            expect(btn.helpTooltipElement).to.be(null);
+            expect(btn.measureTooltipElement).to.be(null);
+            expect(overlays.getLength()).to.be(0);
+        });
+        it('does not create tooltips twice', function() {
+            btn.drawAction.setActive(true);
+            var help = btn.helpTooltip;
+            var measure = btn.measureTooltip;
+            btn.createHelpTooltip();
+            btn.createMeasureTooltip();
+            expect(btn.helpTooltip).to.be(help);
+            expect(btn.measureTooltip).to.be(measure);
+            expect(testObjs.map.getOverlays().getLength()).to.be(2);
+        });
+    });
+
+    describe('#removeHelpTooltip / #removeMeasureTooltip', function() {
+        it('removes elements from a parent if set', function() {
+            btn.drawAction.setActive(true);
+            var parent = {removeChild: sinon.spy()};
+            var helpEl = btn.helpTooltipElement;
+            var measureEl = btn.measureTooltipElement;
+            helpEl.parent = parent;
+            measureEl.parent = parent;
+            btn.removeHelpTooltip();
+            btn.removeMeasureTooltip();
+            expect(parent.removeChild.calledWith(helpEl)).to.be(true);
+            expect(parent.removeChild.calledWith(measureEl)).to.be(true);
+        });
+        it('can be called without tooltips', function() {
+            btn.removeHelpTooltip();
+            btn.removeMeasureTooltip();
+            expect(btn.helpTooltip).to.be(null);
+            expect(btn.measureTooltip).to.be(null);
+        });
+    });
+
+    describe('#onBtnToggle', function() {
+        it('activates drawing and registers the listeners', function() {
+            btn.toggle(true);
+            expect(btn.drawAction.getActive()).to.be(true);
+            expect(btn.eventKeys.drawstart).to.be.ok();
+            expect(btn.eventKeys.drawend).to.be.ok();
+            expect(btn.eventKeys.pointermove).to.be.ok();
+            expect(btn.drawAction.hasListener('drawstart')).to.be(true);
+            expect(testObjs.map.hasListener('pointermove')).to.be(true);
+            btn.toggle(false);
+            expect(btn.drawAction.getActive()).to.be(false);
+            expect(btn.drawAction.hasListener('drawstart')).to.be(false);
+        });
+    });
+
+    describe('#cleanUpToolTips', function() {
+        it('removes the created overlays and divs', function() {
+            var parent = document.createElement('div');
+            var div = document.createElement('div');
+            var orphan = document.createElement('div');
+            parent.appendChild(div);
+            var overlay = new ol.Overlay({element: orphan});
+            testObjs.map.addOverlay(overlay);
+            btn.createdTooltipOverlays = [overlay];
+            btn.createdTooltipDivs = [div, orphan, null];
+
+            btn.cleanUpToolTips();
+
+            expect(parent.childNodes).to.have.length(0);
+            expect(testObjs.map.getOverlays().getLength()).to.be(0);
+            expect(btn.createdTooltipOverlays).to.eql([]);
+            expect(btn.createdTooltipDivs).to.eql([]);
+        });
+    });
+
+    describe('#addMeasureStopToolTip', function() {
+        beforeEach(function() {
+            btn.createdTooltipDivs = [];
+            btn.createdTooltipOverlays = [];
+        });
+        it('does nothing without a sketch', function() {
+            btn.sketch = null;
+            btn.addMeasureStopToolTip({coordinate: [0, 0]});
+            expect(btn.createdTooltipOverlays).to.have.length(0);
+        });
+        it('adds a static tooltip with the current length', function() {
+            btn.sketch = new ol.Feature(
+                new ol.geom.LineString([[0, 0], [1000, 0]])
+            );
+            btn.addMeasureStopToolTip({coordinate: [1000, 0]});
+            expect(btn.createdTooltipOverlays).to.have.length(1);
+            var overlay = btn.createdTooltipOverlays[0];
+            expect(overlay.getPosition()).to.eql([1000, 0]);
+            var el = overlay.getElement();
+            expect(el.className).to.contain('basigx-measure-tooltip-static');
+            expect(el.innerHTML).to.be(btn.formatLength(
+                btn.sketch.getGeometry()
+            ));
+            expect(btn.createdTooltipDivs).to.eql([el]);
+        });
+        it('uses the area for polygons', function() {
+            btn.measureType = 'polygon';
+            btn.sketch = new ol.Feature(new ol.geom.Polygon([[
+                [0, 0], [0, 100], [100, 100], [100, 0], [0, 0]
+            ]]));
+            btn.addMeasureStopToolTip({coordinate: [0, 0]});
+            var el = btn.createdTooltipOverlays[0].getElement();
+            expect(el.innerHTML).to.contain('m<sup>2</sup>');
+        });
+        it('does not add a tooltip for zero values', function() {
+            btn.sketch = new ol.Feature(
+                new ol.geom.LineString([[0, 0], [0, 0]])
+            );
+            btn.addMeasureStopToolTip({coordinate: [0, 0]});
+            expect(btn.createdTooltipOverlays).to.have.length(0);
+        });
+    });
+
+    describe('#drawStart', function() {
+        beforeEach(function() {
+            btn.toggle(true);
+        });
+        it('remembers the sketch', function() {
+            var feat = new ol.Feature();
+            btn.drawStart({feature: feat});
+            expect(btn.sketch).to.be(feat);
+            expect(btn.eventKeys.click).to.not.be.ok();
+        });
+        it('listens to clicks if measure info on clicked points is shown',
+            function() {
+                btn.showMeasureInfoOnClickedPoints = true;
+                btn.drawStart({feature: new ol.Feature()});
+                expect(btn.eventKeys.click).to.be.ok();
+                expect(testObjs.map.hasListener('click')).to.be(true);
+            }
+        );
+        it('removes a previous drawing if only one is allowed', function() {
+            var source = btn.measureVectorLayer.getSource();
+            source.addFeature(new ol.Feature());
+            var cleanSpy = sinon.spy(btn, 'cleanUpToolTips');
+            btn.drawStart({feature: new ol.Feature()});
+            expect(source.getFeatures()).to.have.length(0);
+            expect(cleanSpy.calledOnce).to.be(true);
+            cleanSpy.restore();
+        });
+        it('keeps previous drawings if multiple are allowed', function() {
+            btn.allowOnlyOneDrawing = false;
+            var source = btn.measureVectorLayer.getSource();
+            source.addFeature(new ol.Feature());
+            btn.drawStart({feature: new ol.Feature()});
+            expect(source.getFeatures()).to.have.length(1);
+        });
+    });
+
+    describe('#drawEnd', function() {
+        beforeEach(function() {
+            btn.toggle(true);
+        });
+        it('makes the measure tooltip static', function() {
+            btn.sketch = new ol.Feature();
+            btn.drawEnd();
+            expect(btn.sketch).to.be(null);
+            expect(btn.measureTooltipElement.className).to.contain(
+                'basigx-measure-tooltip-static'
+            );
+            expect(btn.measureTooltip.getOffset()).to.eql([0, -7]);
+        });
+        it('replaces the measure tooltip if measure info on clicked ' +
+            'points is shown', function() {
+            btn.showMeasureInfoOnClickedPoints = true;
+            btn.drawStart({feature: new ol.Feature()});
+            var oldTooltip = btn.measureTooltip;
+            var unByKeySpy = sinon.spy(ol.Observable, 'unByKey');
+            btn.drawEnd();
+            expect(unByKeySpy.calledWith(btn.eventKeys.click)).to.be(true);
+            unByKeySpy.restore();
+            var overlays = testObjs.map.getOverlays().getArray();
+            expect(overlays).to.not.contain(oldTooltip);
+            expect(overlays).to.contain(btn.measureTooltip);
+            expect(btn.measureTooltipElement.className).to.contain(
+                'basigx-measure-tooltip-dynamic'
+            );
+        });
+    });
+
+    describe('#pointerMoveHandler', function() {
+        var evt;
+        beforeEach(function() {
+            btn.toggle(true);
+            evt = {coordinate: [10, 20], dragging: false};
+        });
+        it('ignores dragging', function() {
+            evt.dragging = true;
+            btn.pointerMoveHandler(evt);
+            expect(btn.helpTooltip.getPosition()).to.be(undefined);
+        });
+        it('ignores moves without tooltips', function() {
+            btn.removeHelpTooltip();
+            btn.pointerMoveHandler(evt);
+            expect(btn.measureTooltip.getPosition()).to.be(undefined);
+        });
+        it('shows the help message before drawing', function() {
+            btn.pointerMoveHandler(evt);
+            expect(btn.helpTooltipElement.innerHTML).to.be(
+                'Klicken zum Messen'
+            );
+            expect(btn.helpTooltip.getPosition()).to.eql([10, 20]);
+        });
+        it('shows the length while drawing lines', function() {
+            btn.sketch = new ol.Feature(
+                new ol.geom.LineString([[0, 0], [5, 5]])
+            );
+            btn.pointerMoveHandler(evt);
+            expect(btn.helpTooltipElement.innerHTML).to.be(
+                'Klicken zum Zeichnen der Strecke'
+            );
+            expect(btn.measureTooltipElement.innerHTML).to.contain(' m');
+            expect(btn.measureTooltip.getPosition()).to.eql([5, 5]);
+        });
+        it('shows the area while drawing polygons', function() {
+            btn.measureType = 'polygon';
+            btn.sketch = new ol.Feature(new ol.geom.Polygon([[
+                [0, 0], [0, 10], [10, 10], [10, 0], [0, 0]
+            ]]));
+            btn.pointerMoveHandler(evt);
+            expect(btn.helpTooltipElement.innerHTML).to.be(
+                'Klicken zum Zeichnen der Fläche'
+            );
+            expect(btn.measureTooltipElement.innerHTML).to.contain(
+                'm<sup>2</sup>'
+            );
+            // the interior point
+            var pos = btn.measureTooltip.getPosition();
+            expect(pos.slice(0, 2)).to.eql([5, 5]);
+        });
+        it('shows the angle while drawing angles', function() {
+            btn.measureType = 'angle';
+            btn.sketch = new ol.Feature(
+                new ol.geom.LineString([[0, 0], [0, 10]])
+            );
+            btn.pointerMoveHandler(evt);
+            expect(btn.helpTooltipElement.innerHTML).to.be(
+                'Klicken zum Zeichnen des Winkels'
+            );
+            expect(btn.measureTooltipElement.innerHTML).to.be('0.00°');
+            expect(btn.measureTooltip.getPosition()).to.eql([0, 10]);
+        });
+    });
+
+    describe('#formatLength', function() {
+        it('measures geodesic lengths', function() {
+            var line = new ol.geom.LineString([
+                ol.proj.fromLonLat([7, 50]),
+                ol.proj.fromLonLat([7, 50.001])
+            ]);
+            // ~111 m on the sphere
+            var length = parseFloat(btn.formatLength(line));
+            expect(length).to.be.within(110, 112);
+            expect(btn.formatLength(line)).to.contain(' m');
+        });
+        it('switches to km for large values', function() {
+            var line = new ol.geom.LineString([
+                ol.proj.fromLonLat([7, 50]),
+                ol.proj.fromLonLat([7, 51])
+            ]);
+            expect(btn.formatLength(line)).to.contain(' km');
+            btn.switchToKmOnLargeValues = false;
+            expect(btn.formatLength(line)).to.not.contain('km');
+        });
+        it('measures planar lengths if not geodesic', function() {
+            btn.geodesic = false;
+            var line = new ol.geom.LineString([[0, 0], [3, 4]]);
+            expect(btn.formatLength(line)).to.be('5 m');
+            line = new ol.geom.LineString([[0, 0], [3000, 4000]]);
+            expect(btn.formatLength(line)).to.be('5 km');
+        });
+    });
+
+    describe('#formatArea (variants)', function() {
+        it('measures planar areas if not geodesic', function() {
+            btn.geodesic = false;
+            var small = new ol.geom.Polygon([[
+                [0, 0], [0, 10], [10, 10], [10, 0], [0, 0]
+            ]]);
+            expect(btn.formatArea(small)).to.be('100 m<sup>2</sup>');
+            var large = new ol.geom.Polygon([[
+                [0, 0], [0, 2000], [1000, 2000], [1000, 0], [0, 0]
+            ]]);
+            expect(btn.formatArea(large)).to.be('2 km<sup>2</sup>');
+        });
+    });
+
+    describe('#formatAngle (variants)', function() {
+        it('returns an empty string for less than two coordinates',
+            function() {
+                var line = new ol.geom.LineString([[0, 0]]);
+                expect(btn.formatAngle(line)).to.be('');
+            }
+        );
     });
 });

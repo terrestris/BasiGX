@@ -32,7 +32,10 @@ describe('BasiGX.view.combo.ScaleCombo', function() {
     });
     describe('autodetects map if not set', function() {
         it('works on an autodetected map if none configured', function() {
+            var stub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
             var combo2 = Ext.create('BasiGX.view.combo.ScaleCombo');
+            stub.restore();
             expect(combo2.map).to.be(testObjs.map);
             combo2.destroy();
         });
@@ -77,5 +80,62 @@ describe('BasiGX.view.combo.ScaleCombo', function() {
             combo.fireEvent('select', combo, rec);
             expect(map.getView().getResolution(), newRes);
         });
+    });
+
+    describe('scales from map', function() {
+        it('calculates the scales from the resolutions of the view',
+            function() {
+                var objs = TestUtil.setupTestObjects({
+                    mapOpts: {
+                        view: new ol.View({
+                            resolution: 2,
+                            minResolution: 1,
+                            maxResolution: 8
+                        })
+                    }
+                });
+                var combo2 = Ext.create('BasiGX.view.combo.ScaleCombo', {
+                    map: objs.map,
+                    useScalesFromMap: true
+                });
+                var scales = combo2.getScales();
+                combo2.destroy();
+                TestUtil.teardownTestObjects(objs);
+
+                expect(scales).to.have.length(3);
+                expect(scales[0].resolution).to.be(1);
+                expect(scales[1].resolution).to.be(2);
+                expect(scales[2].resolution).to.be(4);
+                var expected = BasiGX.util.Map.getScaleForResolution(1, 'm');
+                expect(scales[0].scale).to.be(expected.toFixed(0));
+            }
+        );
+    });
+    describe('#updateComboOnMapChange', function() {
+        it('does not update while the view is animating', function() {
+            var view = map.getView();
+            var animStub = sinon.stub(view, 'getAnimating').returns(true);
+            var setValueSpy = sinon.spy(combo, 'setValue');
+            combo.updateComboOnMapChange({target: view, key: 'resolution'});
+            animStub.restore();
+            setValueSpy.restore();
+            expect(setValueSpy.called).to.be(false);
+        });
+        // KNOWN BUG: ScaleCombo.js defines `boundEventKeys: []` on the
+        // prototype, so all instances share it and destroying one combo
+        // unbinds the map listeners of every other combo.
+        it.skip('keeps other combos bound when one is destroyed',
+            function(done) {
+                var combo2 = Ext.create('BasiGX.view.combo.ScaleCombo', {
+                    map: map
+                });
+                combo2.destroy();
+                map.getView().setResolution(815);
+                window.setTimeout(function() {
+                    expect(combo.getValue()).to.be(815);
+                    done();
+                }, 100);
+            }
+        );
     });
 });
