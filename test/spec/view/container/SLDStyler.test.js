@@ -534,9 +534,7 @@ describe('BasiGX.view.container.SLDStyler', function() {
             expect(text.label.content[0].value.content[0]).to.be('street');
         });
 
-        // KNOWN BUG: getSldFromFormValues calls `getValue().toString()` on
-        // the text number fields, which throws for an emptied field (null).
-        it.skip('does not throw for an empty font size', function() {
+        it('does not throw for an empty font size', function() {
             createStyler({
                 mode: 'point',
                 sld: pointSld,
@@ -584,10 +582,7 @@ describe('BasiGX.view.container.SLDStyler', function() {
             expect(styler.getSldFromFormValues()).to.be('');
         });
 
-        // KNOWN BUG: the form fieldset is looked up with a global
-        // ComponentQuery, so a second styler of the same mode reads the
-        // form values of the first one.
-        it.skip('uses its own form when several stylers exist', function() {
+        it('uses its own form when several stylers exist', function() {
             var first = createStyler({mode: 'line', sld: lineSld});
             var second = createStyler({mode: 'line', sld: lineSld});
             second.down('[name=stroke-width]').setValue(9);
