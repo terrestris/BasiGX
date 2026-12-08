@@ -260,7 +260,7 @@ Ext.define('BasiGX.view.form.field.MultiSearchCombo', {
                     me.showResults();
 
                     // start the gazetteer search
-                    me.doGazetteerSearch(newValue, me.getLimitToBBox);
+                    me.doGazetteerSearch(newValue, me.getLimitToBBox());
 
                     // start the object search
                     me.doObjectSearch(newValue);
@@ -448,7 +448,7 @@ Ext.define('BasiGX.view.form.field.MultiSearchCombo', {
 
         if (value && value.length >= me.minChars) {
             me.showResults();
-            me.doGazetteerSearch(value);
+            me.doGazetteerSearch(value, me.getLimitToBBox());
             me.doObjectSearch(value);
         } else {
             Ext.log.error('No value to search for');

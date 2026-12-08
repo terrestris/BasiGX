@@ -216,9 +216,7 @@ describe('BasiGX.view.form.field.MultiSearchCombo', function() {
                 });
             });
 
-            // KNOWN BUG: the function `me.getLimitToBBox` instead of its
-            // return value is passed, so the search is always limited.
-            it.skip('passes the limitToBBox setting to the gazetteer search',
+            it('passes the limitToBBox setting to the gazetteer search',
                 function() {
                     combo.setLimitToBBox(false);
                     combo.onComboValueChange(combo, 'Bonn');
@@ -432,9 +430,7 @@ describe('BasiGX.view.form.field.MultiSearchCombo', function() {
                 refreshSpy.restore();
             });
 
-            // KNOWN BUG: refreshSearchResults does not pass the
-            // limitToBBox setting, so a refreshed search is never limited.
-            it.skip('passes the limitToBBox setting to the gazetteer search',
+            it('passes the limitToBBox setting to the gazetteer search',
                 function() {
                     combo.suspendEvents();
                     combo.setValue('Bonn');
