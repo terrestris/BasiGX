@@ -113,12 +113,9 @@ describe('BasiGX.util.WPS', function() {
             expect(util.decodeXml('&lt;a&gt;text&lt;/a&gt;'))
                 .to.be('<a>text</a>');
         });
-        // KNOWN BUG: the regular expression also matches &quot; and &amp;,
-        // but the lookup map does not contain them, so they are replaced
-        // by "undefined".
-        it.skip('keeps or decodes quotes and ampersands', function() {
-            expect(util.decodeXml('a &amp; b')).to.not.contain('undefined');
-            expect(util.decodeXml('&quot;x&quot;')).to.not.contain('undefined');
+        it('keeps quotes and ampersands', function() {
+            expect(util.decodeXml('a &amp; b')).to.be('a &amp; b');
+            expect(util.decodeXml('&quot;x&quot;')).to.be('&quot;x&quot;');
         });
     });
 
