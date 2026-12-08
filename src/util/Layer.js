@@ -210,7 +210,7 @@ Ext.define('BasiGX.util.Layer', {
                     matchingLayer = layer;
 
                     return false;
-                } else if (layer.getSource &&
+                } else if (layer.getSource && layer.getSource() &&
                     layer.getSource().getParams &&
                     layer.getSource().getParams().LAYERS === featureType &&
                     layer instanceof ol.layer.Base) {
