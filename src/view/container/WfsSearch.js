@@ -505,11 +505,13 @@ Ext.define('BasiGX.view.container.WfsSearch', {
                 me.setLoading(false);
                 if (Ext.isString(response.responseText)) {
                     featureTypes = Ext.decode(response.responseText);
-                } else if (Ext.isObject(response.responseText)) {
+                } else if (Ext.isObject(response.responseText) ||
+                    Ext.isArray(response.responseText)) {
                     featureTypes = response.responseText;
                 } else {
                     Ext.log.error('Error! Could not parse ' +
                         'describe featuretype response!');
+                    return;
                 }
                 me.fireEvent('describeFeatureTypeResponse', featureTypes);
             },
@@ -546,11 +548,13 @@ Ext.define('BasiGX.view.container.WfsSearch', {
                 me.setLoading(false);
                 if (Ext.isString(response.responseText)) {
                     featureCollection = Ext.decode(response.responseText);
-                } else if (Ext.isObject(response.responseText)) {
+                } else if (Ext.isObject(response.responseText) ||
+                    Ext.isArray(response.responseText)) {
                     featureCollection = response.responseText;
                 } else {
                     Ext.log.error('Error! Could not parse ' +
                         'GetFeature response!');
+                    return;
                 }
                 me.fireEvent('getFeatureResponse', featureCollection);
             },
