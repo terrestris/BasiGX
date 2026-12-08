@@ -339,10 +339,7 @@ describe('BasiGX.view.container.RedlineStyler', function() {
                 expect(styler.getImageAttributes()).to.eql([0.75, 0.4, 2]);
             });
 
-            // KNOWN BUG: the `boxready` listeners of the point color buttons
-            // call updateStyle({strokecolor/fillcolor}), which always creates
-            // a circle, so a configured icon style is lost on rendering.
-            it.skip('keeps a configured icon style when rendered', function() {
+            it('keeps a configured icon style when rendered', function() {
                 createStyler({
                     redlinePointStyle: new ol.style.Style({
                         image: new ol.style.Icon({src: 'resources/pictures/1'})
@@ -355,7 +352,7 @@ describe('BasiGX.view.container.RedlineStyler', function() {
             it('updates an icon style on slider changes', function() {
                 createStyler();
                 showGraphicTab();
-                // set the icon after rendering, see the known bug above
+                // set the icon after the styler was rendered
                 styler.setRedlinePointStyle(new ol.style.Style({
                     image: new ol.style.Icon({src: 'resources/pictures/1'})
                 }));
