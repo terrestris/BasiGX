@@ -161,7 +161,7 @@ Ext.define('BasiGX.view.button.SpatialOperatorIntersect', {
                     parsedGeometries[i]);
             }
         }
-        if (!intersectionGeom.isValid() || intersectionGeom.isEmpty() ||
+        if (intersectionGeom.isEmpty() || !intersectionGeom.isValid() ||
             (intersectionGeom.getGeometryType() !== 'Polygon' &&
             intersectionGeom.getGeometryType() !== 'MultiPolygon') ||
             intersectionGeom.getArea() <= this.getTolerance()) {
