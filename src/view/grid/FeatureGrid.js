@@ -369,8 +369,23 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
      * @param  {String} from name of the column to rename
      * @param  {String} to   name to rename the column to
      */
-    renameColumn: function(from, to) {
+    /**
+     * Returns the features of the layer and of the edit layer.
+     *
+     * @return {Array<ol.Feature>} The features.
+     */
+    getFeaturesOfLayerAndEditLayer: function() {
+        // the grid shows the clones of the edit layer
         var features = this.getLayer().getSource().getFeatures();
+        if (this.editLayer) {
+            features = features.concat(
+                this.editLayer.getSource().getFeatures());
+        }
+        return features;
+    },
+
+    renameColumn: function(from, to) {
+        var features = this.getFeaturesOfLayerAndEditLayer();
         Ext.each(features, function(feature) {
             feature.set(to, feature.get(from));
             feature.set(from, undefined);
@@ -384,7 +399,7 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
      * @param  {String} name name of the column to deleteTitle
      */
     deleteColumn: function(name) {
-        var features = this.getLayer().getSource().getFeatures();
+        var features = this.getFeaturesOfLayerAndEditLayer();
         Ext.each(features, function(feature) {
             feature.set(name, undefined);
         });
