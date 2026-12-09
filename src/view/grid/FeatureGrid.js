@@ -274,8 +274,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
 
         window.setTimeout(function () {
             // Update the map size when opening the grid
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // the map may be gone already when the timeout runs
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     },
 
@@ -1032,8 +1035,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
 
         window.setTimeout(function () {
             // Update the map size when closing the grid
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // the map may be gone already when the timeout runs
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     },
 
