@@ -923,7 +923,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var features = me.layer.getSource().getFeatures();
         var featureClones = Ext.Array.map(features, function(feature) {
-            return feature.clone();
+            var clone = feature.clone();
+            // ol.Feature#clone does not copy the id, but the selection of
+            // the grid and the selection layer are matched by id
+            clone.setId(feature.getId());
+            return clone;
         });
         var source = new ol.source.Vector({
             features: new ol.Collection(featureClones)
