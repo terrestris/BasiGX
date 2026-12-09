@@ -1031,13 +1031,10 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var grid = me.down('grid');
         var plugins = grid.getPlugins();
-        var editingPluginIdx = Ext.Array.findBy(plugins, function(plugin) {
+        // findBy returns the plugin itself (or null), not its index
+        return Ext.Array.findBy(plugins, function(plugin) {
             return plugin.ptype === 'cellediting';
-        });
-        if (editingPluginIdx === -1) {
-            return;
-        }
-        return plugins[editingPluginIdx];
+        }) || undefined;
     },
 
     /**
