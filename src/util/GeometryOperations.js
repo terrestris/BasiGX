@@ -38,7 +38,8 @@ Ext.define('BasiGX.util.GeometryOperations', {
          *     collection is modified in place.
          */
         translateCircleToPolygon: function(features) {
-            Ext.each(features.getArray(), function(f) {
+            // iterate over a copy, the collection is changed in the loop
+            Ext.each(features.getArray().slice(), function(f) {
                 if (f.getGeometry().getType() === 'Circle') {
                     var geom = f.getGeometry();
                     var newGeom = new ol.geom.Polygon.fromCircle(geom);

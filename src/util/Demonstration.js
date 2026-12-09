@@ -220,6 +220,10 @@ Ext.define('BasiGX.util.Demonstration', {
          */
         moveMouseTo: function(value, el) {
             var component = BasiGX.util.Demonstration.getComponent(value, el);
+            if (!component) {
+                // the demo was cancelled
+                return;
+            }
             var moveDuration = value.moveDuration || 1000;
             el.animate({
                 duration: moveDuration,
@@ -241,6 +245,10 @@ Ext.define('BasiGX.util.Demonstration', {
          */
         clickOnButton: function(value, el) {
             var component = BasiGX.util.Demonstration.getComponent(value, el);
+            if (!component) {
+                // the demo was cancelled
+                return;
+            }
             var wasTogglable = component.enableToggle;
             // visually press the button
             component.enableToggle = true;
@@ -271,6 +279,10 @@ Ext.define('BasiGX.util.Demonstration', {
          */
         enterText: function(value, el) {
             var component = BasiGX.util.Demonstration.getComponent(value, el);
+            if (!component) {
+                // the demo was cancelled
+                return;
+            }
             // first erase old values
             component.setValue('');
             var runner = new Ext.util.TaskRunner();
@@ -300,6 +312,10 @@ Ext.define('BasiGX.util.Demonstration', {
          */
         scrollTo: function(value, el) {
             var component = BasiGX.util.Demonstration.getComponent(value, el);
+            if (!component) {
+                // the demo was cancelled
+                return;
+            }
             component.scrollTo(
                 value.target.x,
                 value.target.y,

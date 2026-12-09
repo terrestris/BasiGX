@@ -159,8 +159,19 @@ Ext.define('BasiGX.view.grid.GazetteerGrid', {
         me.on('itemmouseleave', me.onItemMouseLeave, me);
         me.on('itemclick', me.onItemClick, me);
 
-        // unregister listeners on grid hide
+        // unregister listeners on grid hide and register them again on show
         me.on('hide', me.unregisterListeners, me);
+        me.on('show', me.registerItemListeners, me);
+    },
+
+    /**
+     * Registers the listeners for the interactions with the items.
+     */
+    registerItemListeners: function() {
+        var me = this;
+        me.on('itemmouseenter', me.onItemMouseEnter, me);
+        me.on('itemmouseleave', me.onItemMouseLeave, me);
+        me.on('itemclick', me.onItemClick, me);
     },
 
     /**

@@ -130,13 +130,15 @@ Ext.define('BasiGX.view.container.LayerSlider', {
                 me.addLayerByName(map.getLayers().getArray(), ln);
             });
         }
-        if (me.layerNames.length !== me.layers.length) {
+        if (!Ext.isEmpty(me.layerNames) &&
+            me.layerNames.length !== me.layers.length) {
             Ext.log.error('Could not detect all layers by name!');
         }
 
         // set the colspan for slider
+        var numLayerNames = me.layerNames ? me.layerNames.length : 0;
         me.config.colspan = me.addOffState ?
-            me.layerNames.length + 1 : me.layerNames.length;
+            numLayerNames + 1 : numLayerNames;
         var slider = Ext.create('Ext.slider.Single', me.sliderConfig);
 
         if (!Ext.isEmpty(me.topTitle)) {
@@ -294,17 +296,17 @@ Ext.define('BasiGX.view.container.LayerSlider', {
 
             if (!sliderContainer.addOffState) {
                 sliderContainer.layers[idx].set('opacity', Math.abs(1 -
-                        (value * layers.length / 100)));
+                        (value / swapRange)));
                 sliderContainer.layers[idx + 1].set('opacity',
-                    value * layers.length / 100);
+                    value / swapRange);
 
                 sliderContainer.layers[idx].setVisible(true);
                 sliderContainer.layers[idx + 1].setVisible(true);
             } else {
                 sliderContainer.layers[idx - 1].set('opacity', Math.abs(1 -
-                        (value * layers.length / 100)));
+                        (value / swapRange)));
                 sliderContainer.layers[idx].set('opacity',
-                    value * layers.length / 100);
+                    value / swapRange);
 
                 sliderContainer.layers[idx - 1].setVisible(true);
                 sliderContainer.layers[idx].setVisible(true);
@@ -313,7 +315,7 @@ Ext.define('BasiGX.view.container.LayerSlider', {
             // we are on the first slide part and have an offState,
             // just fade in the first layer
             sliderContainer.layers[idx].set('opacity',
-                value * layers.length / 100);
+                value / swapRange);
             sliderContainer.layers[idx].setVisible(true);
         }
     }

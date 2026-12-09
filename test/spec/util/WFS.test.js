@@ -684,4 +684,266 @@ describe('BasiGX.util.WFS', function() {
 
     });
 
+
+    describe('Filter composition and requests', function() {
+        var filterStart = '<ogc:Filter xmlns:ogc="http://www.opengis.net/ogc">';
+        var eqFilter = '<ogc:PropertyIsEqualTo>' +
+            '<ogc:PropertyName>type</ogc:PropertyName>' +
+            '<ogc:Literal>oak</ogc:Literal>' +
+            '</ogc:PropertyIsEqualTo>';
+        var likeFilter = '<ogc:PropertyIsLike wildCard="*" singleChar="."' +
+            ' escape="!"><ogc:PropertyName>name</ogc:PropertyName>' +
+            '<ogc:Literal>A*</ogc:Literal></ogc:PropertyIsLike>';
+        var ajaxStub;
+        var testObjs;
+        var mapComponentStub;
+        var oldNamespaces;
+        var oldNamespaceUris;
+
+        beforeEach(function() {
+            ajaxStub = sinon.stub(Ext.Ajax, 'request').returns('request');
+            testObjs = TestUtil.setupTestObjects();
+            // other specs may leave map components behind, use ours
+            mapComponentStub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs.mapComponent);
+            oldNamespaces = BasiGX.util.Namespace.namespaces;
+            oldNamespaceUris = BasiGX.util.Namespace.namespaceUris;
+            BasiGX.util.Namespace.setup({forest: 'http://example.com/forest'});
+        });
+
+        afterEach(function() {
+            ajaxStub.restore();
+            mapComponentStub.restore();
+            TestUtil.teardownTestObjects(testObjs);
+            BasiGX.util.Namespace.namespaces = oldNamespaces;
+            BasiGX.util.Namespace.namespaceUris = oldNamespaceUris;
+        });
+
+        describe('#insertFilter', function() {
+            it('adds filters to an existing filter', function() {
+                var got = WfsUtil.insertFilter(
+                    filterStart + eqFilter + '</ogc:Filter>',
+                    'Or',
+                    [likeFilter]
+                );
+                expect(got).to.be(
+                    filterStart + '<ogc:Or>' + eqFilter + likeFilter +
+                    '</ogc:Or></ogc:Filter>'
+                );
+            });
+            it('accepts a single additional filter', function() {
+                var got = WfsUtil.insertFilter(
+                    '<Filter>' + eqFilter + '</Filter>', 'And', likeFilter
+                );
+                expect(got).to.contain('<ogc:And>' + eqFilter + likeFilter);
+                expect(got.indexOf('<Filter>')).to.be(0);
+            });
+            it('returns the input if it is no filter', function() {
+                expect(WfsUtil.insertFilter(eqFilter, 'And', [likeFilter]))
+                    .to.be(eqFilter);
+            });
+        });
+
+        describe('#mergeFilterWithSldFilters', function() {
+            it('returns the filter without SLD filters', function() {
+                var filter = filterStart + eqFilter + '</ogc:Filter>';
+                expect(WfsUtil.mergeFilterWithSldFilters(filter, []))
+                    .to.be(filter);
+                expect(WfsUtil.mergeFilterWithSldFilters(filter))
+                    .to.be(filter);
+            });
+            it('adds the or-combined SLD filters', function() {
+                var filter = filterStart + eqFilter + '</ogc:Filter>';
+                var got = WfsUtil.mergeFilterWithSldFilters(filter, [
+                    '<ogc:Filter>' + likeFilter + '</ogc:Filter>',
+                    likeFilter
+                ]);
+                expect(got).to.be(
+                    filterStart + '<ogc:And>' + eqFilter +
+                    '<ogc:Or>' + likeFilter + likeFilter + '</ogc:Or>' +
+                    '</ogc:And></ogc:Filter>'
+                );
+            });
+        });
+
+        describe('#getTimeAndSldCompliantFilter', function() {
+            var layer;
+
+            beforeEach(function() {
+                layer = new ol.layer.Image({
+                    source: new ol.source.ImageWMS({
+                        url: 'http://example.com/wms',
+                        params: {
+                            LAYERS: 'forest:trees',
+                            TIME: '2020-01-01/2020-12-31'
+                        }
+                    })
+                });
+            });
+
+            it('combines time filter and bbox', function() {
+                var got = WfsUtil.getTimeAndSldCompliantFilter(
+                    layer, 'date', [], testObjs.map, 'the_geom',
+                    [0, 1, 2, 3]
+                );
+                expect(got.indexOf(filterStart)).to.be(0);
+                expect(got).to.contain('<ogc:And>');
+                expect(got).to.contain('<ogc:Literal>2020-01-01</ogc:Literal>');
+                expect(got).to.contain('<ogc:Literal>2020-12-31</ogc:Literal>');
+                expect(got).to.contain(
+                    '<ogc:PropertyName>the_geom</ogc:PropertyName>'
+                );
+                expect(got).to.contain('<gml:upperCorner>2 3</gml:upperCorner>');
+            });
+            it('uses the map component without map', function() {
+                var got = WfsUtil.getTimeAndSldCompliantFilter(
+                    layer, 'date', [], null, 'geom', [0, 0, 1, 1]
+                );
+                expect(got).to.contain('srsName="EPSG:3857"');
+            });
+            it('works without time dimension and extent', function() {
+                var got = WfsUtil.getTimeAndSldCompliantFilter(
+                    layer, null, [likeFilter], testObjs.map
+                );
+                // no time and bbox filter: only the SLD filter remains
+                expect(got).to.be(filterStart + likeFilter + '</ogc:Filter>');
+            });
+        });
+
+        describe('#executeWfsGetFeature', function() {
+            it('posts a GetFeature request', function() {
+                var success = function() {};
+                var failure = function() {};
+                var scope = {};
+                var got = WfsUtil.executeWfsGetFeature(
+                    'http://example.com/wfs', null, 'EPSG:3857',
+                    ['name', 'height'], 'the_geom', '<ogc:Filter/>', 50,
+                    success, failure, scope, 'a:1', 'forest:trees'
+                );
+                expect(got).to.be('request');
+                var opts = ajaxStub.firstCall.args[0];
+                expect(opts.url).to.be('http://example.com/wfs');
+                expect(opts.method).to.be('POST');
+                expect(opts.success).to.be(success);
+                expect(opts.failure).to.be(failure);
+                expect(opts.scope).to.be(scope);
+                var xml = opts.xmlData;
+                expect(xml).to.contain(
+                    'xmlns:forest="http://example.com/forest"'
+                );
+                expect(xml).to.contain('maxFeatures="50"');
+                expect(xml).to.contain('viewParams="a:1"');
+                expect(xml).to.contain(
+                    '<wfs:PropertyName>name</wfs:PropertyName>' +
+                    '<wfs:PropertyName>height</wfs:PropertyName>' +
+                    '<wfs:PropertyName>the_geom</wfs:PropertyName>'
+                );
+                expect(xml).to.contain('<ogc:Filter/>');
+            });
+            it('uses defaults and the layer for the feature type', function() {
+                var layer = new ol.layer.Image({
+                    source: new ol.source.ImageWMS({
+                        url: 'http://example.com/wms',
+                        params: {LAYERS: 'forest:trees'}
+                    })
+                });
+                WfsUtil.executeWfsGetFeature(
+                    'http://example.com/wfs', layer, 'EPSG:3857', ['name'],
+                    null, ''
+                );
+                var xml = ajaxStub.firstCall.args[0].xmlData;
+                expect(xml).to.contain('typeName="forest:trees"');
+                expect(xml).to.contain('maxFeatures="1000"');
+                expect(xml).to.contain('viewParams=""');
+                expect(xml).to.contain(
+                    '<wfs:PropertyName>geom</wfs:PropertyName>'
+                );
+            });
+        });
+
+        describe('#getFullFilterAndApplyIt', function() {
+            var spatialFilter = filterStart + eqFilter + '</ogc:Filter>';
+
+            it('requests the WFS of an image WMS layer', function() {
+                var layer = new ol.layer.Image({
+                    source: new ol.source.ImageWMS({
+                        url: 'http://example.com/wms',
+                        params: {LAYERS: 'forest:trees'}
+                    }),
+                    displayColumns: ['name'],
+                    geomFieldName: 'the_geom'
+                });
+                var loadingSpy = sinon.spy(testObjs.mapComponent, 'setLoading');
+                WfsUtil.getFullFilterAndApplyIt(
+                    layer, spatialFilter, [likeFilter], []
+                );
+                var opts = ajaxStub.firstCall.args[0];
+                expect(loadingSpy.calledWith(true)).to.be(true);
+                expect(opts.url).to.be('http://example.com/wms');
+                expect(opts.xmlData).to.contain(likeFilter);
+                expect(opts.xmlData).to.contain(
+                    '<wfs:PropertyName>the_geom</wfs:PropertyName>'
+                );
+            });
+            it('requests the WFS of a tiled WMS layer', function() {
+                var layer = new ol.layer.Tile({
+                    source: new ol.source.TileWMS({
+                        url: 'http://example.com/tiles',
+                        params: {LAYERS: 'forest:trees'}
+                    })
+                });
+                WfsUtil.getFullFilterAndApplyIt(
+                    layer, spatialFilter, [], []
+                );
+                expect(ajaxStub.firstCall.args[0].url)
+                    .to.be('http://example.com/tiles');
+            });
+            it('ignores other layers', function() {
+                var layer = new ol.layer.Vector({
+                    source: new ol.source.Vector()
+                });
+                WfsUtil.getFullFilterAndApplyIt(
+                    layer, spatialFilter, [], []
+                );
+                expect(ajaxStub.called).to.be(false);
+            });
+        });
+
+        describe('Handlers', function() {
+            it('log the result', function() {
+                var infoStub = sinon.stub(Ext.log, 'info');
+                var warnStub = sinon.stub(Ext.log, 'warn');
+                WfsUtil.genericSuccessHandler();
+                WfsUtil.genericFailureHandler();
+                infoStub.restore();
+                warnStub.restore();
+                expect(infoStub.calledOnce).to.be(true);
+                expect(warnStub.calledOnce).to.be(true);
+            });
+
+            it('#handleWfsExecuteException shows the exception', function() {
+                var unmarshalStub = sinon.stub(
+                    BasiGX.util.Jsonix.unmarshaller, 'unmarshalString'
+                ).returns({value: {exception: [{
+                    exceptionCode: 'InvalidParameterValue',
+                    exceptionText: ['Unknown type']
+                }]}});
+                var errorStub = sinon.stub(BasiGX.util.MsgBox, 'error');
+                var oldTexts = {
+                    errorMsgTitle: WfsUtil.errorMsgTitle,
+                    wfsExecuteExceptionText: WfsUtil.wfsExecuteExceptionText
+                };
+                WfsUtil.errorMsgTitle = 'Error';
+                WfsUtil.wfsExecuteExceptionText = 'Failed: {0}';
+                WfsUtil.handleWfsExecuteException('<xml/>');
+                unmarshalStub.restore();
+                errorStub.restore();
+                Ext.apply(WfsUtil, oldTexts);
+                expect(errorStub.firstCall.args[0])
+                    .to.be('Failed: Unknown type');
+                expect(errorStub.firstCall.args[1].title)
+                    .to.be('Error: InvalidParameterValue');
+            });
+        });
+    });
 });

@@ -93,7 +93,7 @@ Ext.define('BasiGX.view.button.SpatialOperatorDifference', {
                     parsedGeometries[i]);
             }
         }
-        if (!differenceGeom.isValid() || differenceGeom.isEmpty() ||
+        if (differenceGeom.isEmpty() || !differenceGeom.isValid() ||
             differenceGeom.getArea() === 0) {
             return false;
         }

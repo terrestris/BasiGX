@@ -73,8 +73,11 @@ Ext.define('BasiGX.view.button.DigitizeDeleteObject', {
             var me = this;
             if (!me.deleteSelectInteraction) {
                 var removeFeatures = function(selectedFeatures) {
+                    // iterate over a copy, the selected features are
+                    // removed in the loop
+                    var toRemove = selectedFeatures.getArray().slice();
                     // find the matching feature
-                    selectedFeatures.forEach(function(selectedFeature) {
+                    toRemove.forEach(function(selectedFeature) {
                         var feature = BasiGX.util.Digitize.getFeatureFromClone(
                             me.collection,
                             selectedFeature

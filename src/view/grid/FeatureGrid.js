@@ -274,8 +274,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
 
         window.setTimeout(function () {
             // Update the map size when opening the grid
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // the map may be gone already when the timeout runs
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     },
 
@@ -369,8 +372,23 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
      * @param  {String} from name of the column to rename
      * @param  {String} to   name to rename the column to
      */
-    renameColumn: function(from, to) {
+    /**
+     * Returns the features of the layer and of the edit layer.
+     *
+     * @return {Array<ol.Feature>} The features.
+     */
+    getFeaturesOfLayerAndEditLayer: function() {
+        // the grid shows the clones of the edit layer
         var features = this.getLayer().getSource().getFeatures();
+        if (this.editLayer) {
+            features = features.concat(
+                this.editLayer.getSource().getFeatures());
+        }
+        return features;
+    },
+
+    renameColumn: function(from, to) {
+        var features = this.getFeaturesOfLayerAndEditLayer();
         Ext.each(features, function(feature) {
             feature.set(to, feature.get(from));
             feature.set(from, undefined);
@@ -384,7 +402,7 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
      * @param  {String} name name of the column to deleteTitle
      */
     deleteColumn: function(name) {
-        var features = this.getLayer().getSource().getFeatures();
+        var features = this.getFeaturesOfLayerAndEditLayer();
         Ext.each(features, function(feature) {
             feature.set(name, undefined);
         });
@@ -923,7 +941,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var features = me.layer.getSource().getFeatures();
         var featureClones = Ext.Array.map(features, function(feature) {
-            return feature.clone();
+            var clone = feature.clone();
+            // ol.Feature#clone does not copy the id, but the selection of
+            // the grid and the selection layer are matched by id
+            clone.setId(feature.getId());
+            return clone;
         });
         var source = new ol.source.Vector({
             features: new ol.Collection(featureClones)
@@ -1013,8 +1035,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
 
         window.setTimeout(function () {
             // Update the map size when closing the grid
-            var map = BasiGX.util.Map.getMapComponent().map;
-            map.updateSize();
+            // the map may be gone already when the timeout runs
+            var mapComponent = BasiGX.util.Map.getMapComponent();
+            if (mapComponent && mapComponent.map) {
+                mapComponent.map.updateSize();
+            }
         }, 100);
     },
 
@@ -1027,13 +1052,10 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var grid = me.down('grid');
         var plugins = grid.getPlugins();
-        var editingPluginIdx = Ext.Array.findBy(plugins, function(plugin) {
+        // findBy returns the plugin itself (or null), not its index
+        return Ext.Array.findBy(plugins, function(plugin) {
             return plugin.ptype === 'cellediting';
-        });
-        if (editingPluginIdx === -1) {
-            return;
-        }
-        return plugins[editingPluginIdx];
+        }) || undefined;
     },
 
     /**
@@ -1051,6 +1073,11 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var vm = me.getViewModel();
         vm.set('isEditing', true);
+        // only one reminder at a time, an older one would fire later on
+        var oldTask = vm.get('saveReminderTask');
+        if (oldTask) {
+            oldTask.cancel();
+        }
         var task = new Ext.util.DelayedTask(function() {
             vm.set('showSaveReminder', true);
         });

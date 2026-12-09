@@ -1,9 +1,14 @@
 Ext.Loader.syncRequire(['BasiGX.view.button.SpatialOperatorUnion']);
-// fixup for methods that invoke `Ext.window.MessageBox` which will lead
-// to failing tests
-BasiGX.util.MsgBox.error = Ext.emptyFn;
-
 describe('BasiGX.view.button.SpatialOperatorUnion', function() {
+    // methods that invoke `Ext.window.MessageBox` would fail the tests
+    var errorStub;
+    beforeEach(function() {
+        errorStub = sinon.stub(BasiGX.util.MsgBox, 'error');
+    });
+    afterEach(function() {
+        errorStub.restore();
+    });
+
     describe('Basics', function() {
         it('is defined', function() {
             expect(BasiGX.view.button.SpatialOperatorUnion).
@@ -65,6 +70,31 @@ describe('BasiGX.view.button.SpatialOperatorUnion', function() {
             expect(btn.targetVectorLayer.getSource().getFeatures().length).
                 to.eql(1);
             btn.destroy();
+        });
+    });
+    describe('#processSelectedGeometries', function() {
+        var btn;
+        beforeEach(function() {
+            btn = Ext.create('BasiGX.view.button.SpatialOperatorUnion');
+        });
+        afterEach(function() {
+            btn.destroy();
+        });
+        it('resets the pressed state in its handler', function() {
+            btn.setPressed(true);
+            btn.handler();
+            expect(btn.pressed).to.be(false);
+        });
+        it('returns false for a result without area', function() {
+            var result = btn.processSelectedGeometries([
+                new ol.Feature({
+                    geometry: new ol.geom.LineString([[0, 0], [1, 1]])
+                }),
+                new ol.Feature({
+                    geometry: new ol.geom.LineString([[0, 1], [1, 0]])
+                })
+            ]);
+            expect(result).to.be(false);
         });
     });
 });

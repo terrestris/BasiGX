@@ -8,7 +8,8 @@ module.exports = async function(config) {
     config.set({
         // Preprocess so we can gather coverage
         preprocessors: {
-            'src/**/*.js': ['coverage']
+            // TransformInteraction is a copy of ol-ext, not maintained here
+            'src/**/!(TransformInteraction).js': ['coverage']
         },
 
         // test results reporter to use

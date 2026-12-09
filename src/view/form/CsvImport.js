@@ -43,6 +43,8 @@ Ext.define('BasiGX.view.form.CsvImport', {
      */
     initComponent: function(conf) {
         var me = this;
+        // an own copy per instance, the object on the prototype is shared
+        me.associatonObject = Ext.apply({}, me.associatonObject);
         me.callParent(conf);
         if (!me.getGrid()) {
             Ext.Error.raise('No grid defined for csv-importer.');
@@ -112,7 +114,7 @@ Ext.define('BasiGX.view.form.CsvImport', {
                 reader.onerror = csvImportForm.onError;
             } else {
                 // TODO i18n
-                Ext.Toast('FileReader are not supported in this browser.');
+                Ext.toast('FileReader are not supported in this browser.');
             }
         }
     }],

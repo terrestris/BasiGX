@@ -80,8 +80,10 @@ Ext.define('BasiGX.view.button.DigitizeModifyObject', {
         toggle: function(btn, pressed) {
             var me = this;
             if (!me.modifyInteraction) {
+                // keep the style of the selected feature, the listener
+                // needs the style of the postit
                 me.modifySelectInteraction =
-                    new ol.interaction.Select();
+                    new ol.interaction.Select({style: null});
                 me.modifySelectInteraction.on('select', function(evt) {
                     if (evt.selected && evt.selected[0]) {
                         var feature = evt.selected[0];
@@ -161,7 +163,7 @@ Ext.define('BasiGX.view.button.DigitizeModifyObject', {
                                 if (choice === 'yes') {
                                     text = BasiGX.util.Digitize.
                                         stringDivider(text, 16, '\n');
-                                    me.setPostitStyleAndTextOnFeature(
+                                    me.setPostitTextOnFeature(
                                         text, feature);
                                 } else {
                                     me.modifyPostit(feature, text);

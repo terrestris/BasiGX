@@ -179,9 +179,12 @@ Ext.define('BasiGX.util.SLD', {
          * @param {Array} rules An Array of SLD rules.
          */
         setRulesOfSldObject: function(sldObject, rules) {
-            var ruleFromObject = BasiGX.util.Object.getValue('rule', sldObject);
-            if (ruleFromObject) {
-                ruleFromObject = rules;
+            // set the rules on the (first) feature type style, reassigning
+            // the result of getValue would not change the object
+            var featureTypeStyles = BasiGX.util.Object.getValue(
+                'featureTypeStyle', sldObject);
+            if (Ext.isArray(featureTypeStyles) && featureTypeStyles[0]) {
+                featureTypeStyles[0].rule = rules;
             }
             return sldObject;
         },
@@ -197,7 +200,9 @@ Ext.define('BasiGX.util.SLD', {
             if (!wmsUrl || !layerName || !successCb || !errorCb) {
                 Ext.log.error('Invalid arguments for method ' +
                     '`getSldFromGeoserver`');
-                errorCb.call();
+                if (Ext.isFunction(errorCb)) {
+                    errorCb.call();
+                }
                 return;
             }
             var url = Ext.String.urlAppend(wmsUrl, 'request=GetStyles');
