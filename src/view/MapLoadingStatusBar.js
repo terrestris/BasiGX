@@ -241,9 +241,13 @@ Ext.define('BasiGX.view.MapLoadingStatusBar', {
                     //    We create a function that will first call the user
                     //    function, then ours
                     // createSequence would apply the scope to the second
-                    // function only, so bind the user function itself
+                    // function only, so bind the user function itself. Without
+                    // scope it keeps being called on the progress bar.
+                    var userFn = waitConf.scope ?
+                        Ext.Function.bind(waitConf.fn, waitConf.scope) :
+                        waitConf.fn;
                     resetLoading = Ext.Function.createSequence(
-                        Ext.Function.bind(waitConf.fn, waitConf.scope),
+                        userFn,
                         resetLoading
                     );
                 }
