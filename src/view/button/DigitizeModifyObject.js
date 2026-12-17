@@ -81,7 +81,7 @@ Ext.define('BasiGX.view.button.DigitizeModifyObject', {
             var me = this;
             if (!me.modifyInteraction) {
                 me.modifySelectInteraction =
-                   new ol.interaction.Select();
+                    new ol.interaction.Select();
                 me.modifySelectInteraction.on('select', function(evt) {
                     if (evt.selected && evt.selected[0]) {
                         var feature = evt.selected[0];

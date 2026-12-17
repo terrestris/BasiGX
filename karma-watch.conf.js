@@ -3,8 +3,8 @@
 
 var commonConfig = require('./karma-conf.common.js');
 
-module.exports = function(config) {
-    commonConfig(config); // apply shared configuration
+module.exports = async function(config) {
+    await commonConfig(config); // apply shared configuration
     config.set({
         // test results reporter to use
         // possible values: 'dots', 'progress'

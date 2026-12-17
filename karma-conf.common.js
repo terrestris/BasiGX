@@ -1,8 +1,8 @@
 /* eslint-env node */
 /* eslint max-len: 0 */
-process.env.CHROME_BIN = require('puppeteer').executablePath();
-
-module.exports = function(config) {
+module.exports = async function(config) {
+    // puppeteer >= 22 resolves the path of its bundled Chrome asynchronously
+    process.env.CHROME_BIN = await require('puppeteer').executablePath();
 
     var files = [
         'https://cdnjs.cloudflare.com/ajax/libs/extjs/6.2.0/classic/theme-neptune/resources/theme-neptune-all_1.css',

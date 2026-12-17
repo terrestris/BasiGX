@@ -171,7 +171,7 @@ Ext.define('BasiGX.view.button.Measure', {
      * An array of created divs we use for the tooltips. Used to eventually
      * clean up everything we added.
      *
-     * @type{Array<HTMLDivElement>}
+     * @type {Array<HTMLDivElement>}
      */
     createdTooltipDivs: [],
 
@@ -179,7 +179,7 @@ Ext.define('BasiGX.view.button.Measure', {
      * An array of created overlays we use for the tooltips. Used to eventually
      * clean up everything we added.
      *
-     * @type{Array<ol.Overlay>}
+     * @type {Array<ol.Overlay>}
      */
     createdTooltipOverlays: [],
 
@@ -245,7 +245,7 @@ Ext.define('BasiGX.view.button.Measure', {
         var LayerUtil = BasiGX.util.Layer;
 
         me.onDrawInteractionActiveChange
-          = me.onDrawInteractionActiveChange.bind(me);
+            = me.onDrawInteractionActiveChange.bind(me);
         me.callParent(arguments);
 
         me.map = BasiGX.util.Map.getMapComponent().getMap();

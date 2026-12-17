@@ -77,7 +77,7 @@ Ext.define('BasiGX.view.button.ToggleLegend', {
         handler: function(button) {
             var me = this;
             var legendPanel =
-                    BasiGX.util.Map.getLegendTreePanel(me.getLegendTreeXType());
+                BasiGX.util.Map.getLegendTreePanel(me.getLegendTreeXType());
 
             if (legendPanel) {
                 if (legendPanel.getCollapsed()) {

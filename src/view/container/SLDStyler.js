@@ -19,7 +19,7 @@
  * Used in combination with a GeoServer to edit SLD styles and preview
  * or save them
  *
- * @example:
+ * @example
  * var styleEditor = {
  *     xtype: 'basigx-container-sldstyler',
  *     backendUrls: {
@@ -236,7 +236,7 @@ Ext.define('BasiGX.view.container.SLDStyler', {
     },
 
     /**
-     * @param {Object} config The configuration object for the SLD styler.
+     * Initializes the SLD styler.
      */
     initComponent: function() {
         var sld = this.getSld();

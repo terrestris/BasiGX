@@ -268,8 +268,6 @@ Ext.define('BasiGX.util.Demonstration', {
          *     key `component` and the text to enter in the `text` key
          * @param {Object} el The Ext.element which represents the demo
          *     mouse cursor
-         * @param {Integer} index The current index of the animation chain
-         *     in order to determine which step is the next one
          */
         enterText: function(value, el) {
             var component = BasiGX.util.Demonstration.getComponent(value, el);
