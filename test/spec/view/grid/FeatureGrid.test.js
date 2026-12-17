@@ -453,6 +453,28 @@ describe('BasiGX.view.grid.FeatureGrid', function() {
                 expect(vm.get('isEditing')).to.be(false);
             });
         });
+        it('reminds after the delay since the first edit', function() {
+            featureGrid.setSaveReminderDelay(100);
+            featureGrid.startEditingFeature();
+            var task = vm.get('saveReminderTask');
+            return wait(60).then(function() {
+                expect(vm.get('showSaveReminder')).to.not.be(true);
+                // a further edit must not postpone the reminder
+                featureGrid.startEditingFeature();
+                expect(vm.get('saveReminderTask')).to.be(task);
+                return wait(60);
+            }).then(function() {
+                expect(vm.get('showSaveReminder')).to.be(true);
+            });
+        });
+        it('starts a new reminder after the edits were finished', function() {
+            featureGrid.startEditingFeature();
+            var task = vm.get('saveReminderTask');
+            featureGrid.finishEditing();
+            featureGrid.startEditingFeature();
+            expect(vm.get('saveReminderTask')).to.be.ok();
+            expect(vm.get('saveReminderTask')).to.not.be(task);
+        });
         it('tracks modified, removed and added geometries', function() {
             var editSource = featureGrid.editLayer.getSource();
             var oak = recordByName('Oak').olObject;

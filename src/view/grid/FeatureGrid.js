@@ -1073,10 +1073,10 @@ Ext.define('BasiGX.view.grid.FeatureGrid', {
         var me = this;
         var vm = me.getViewModel();
         vm.set('isEditing', true);
-        // only one reminder at a time, an older one would fire later on
-        var oldTask = vm.get('saveReminderTask');
-        if (oldTask) {
-            oldTask.cancel();
+        // The reminder counts from the first unsaved edit. Later edits keep
+        // the pending reminder, finishEditing cancels it.
+        if (vm.get('saveReminderTask')) {
+            return;
         }
         var task = new Ext.util.DelayedTask(function() {
             vm.set('showSaveReminder', true);
