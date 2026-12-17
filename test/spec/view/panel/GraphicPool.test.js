@@ -176,16 +176,19 @@ describe('BasiGX.view.panel.GraphicPool', function() {
 
         describe('#sendDeletionRequest', function() {
             var rec;
+            var opts;
 
             beforeEach(function() {
                 createPool({useCsrfToken: true});
                 rec = selectPicture();
                 pool.sendDeletionRequest(rec);
+                // taken right away: a request leaked by an earlier spec may
+                // reach the stub before, so it is not always the first call
+                opts = stubs.request.lastCall.args[0];
                 stubs.load.resetHistory();
             });
 
             it('sends the request to the delete url', function() {
-                var opts = stubs.request.firstCall.args[0];
                 expect(opts.url).to.be('/graphic/delete/2');
                 expect(opts.method).to.be('DELETE');
                 expect(opts.headers).to.eql({'X-CSRF-TOKEN': 'csrf-token'});
@@ -194,11 +197,10 @@ describe('BasiGX.view.panel.GraphicPool', function() {
             it('uses POST if no method is configured', function() {
                 delete pool.getBackendUrls().graphicDelete.method;
                 pool.sendDeletionRequest(rec);
-                expect(stubs.request.secondCall.args[0].method).to.be('POST');
+                expect(stubs.request.lastCall.args[0].method).to.be('POST');
             });
 
             it('reloads on a successful JSON response', function() {
-                var opts = stubs.request.firstCall.args[0];
                 opts.success({responseText: '{"success": true}'});
                 expect(stubs.load.calledOnce).to.be(true);
                 expect(stubs.info.firstCall.args[0]).to.be(
@@ -206,21 +208,18 @@ describe('BasiGX.view.panel.GraphicPool', function() {
             });
 
             it('does nothing on an unsuccessful JSON response', function() {
-                var opts = stubs.request.firstCall.args[0];
                 opts.success({responseText: '{"success": false}'});
                 expect(stubs.load.called).to.be(false);
                 expect(stubs.info.called).to.be(false);
             });
 
             it('reloads on an empty 204 response', function() {
-                var opts = stubs.request.firstCall.args[0];
                 opts.success({responseText: '', status: 204});
                 expect(stubs.load.calledOnce).to.be(true);
                 expect(stubs.info.calledOnce).to.be(true);
             });
 
             it('shows an error on other empty responses', function() {
-                var opts = stubs.request.firstCall.args[0];
                 opts.success({responseText: '', status: 200});
                 expect(stubs.load.called).to.be(false);
                 expect(stubs.error.firstCall.args[0]).to.be(
@@ -228,7 +227,7 @@ describe('BasiGX.view.panel.GraphicPool', function() {
             });
 
             it('shows an error on failure', function() {
-                stubs.request.firstCall.args[0].failure();
+                opts.failure();
                 expect(stubs.error.calledOnce).to.be(true);
             });
         });
