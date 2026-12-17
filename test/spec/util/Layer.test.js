@@ -219,21 +219,126 @@ describe('BasiGX.util.Layer', function() {
         it('is a defined function', function() {
             expect(BasiGX.util.Layer.getLayerByFeatureType).to.be.a(Function);
         });
-        // TODO add meaningful tests
+
+        var ftLayer = new ol.layer.Vector({
+            featureType: 'ns:vector',
+            source: new ol.source.Vector()
+        });
+        var wmsLayer = new ol.layer.Image({
+            source: new ol.source.ImageWMS({
+                url: 'http://example.com/wms',
+                params: {LAYERS: 'ns:wms'}
+            })
+        });
+        var nestedLayer = new ol.layer.Vector({
+            featureType: 'ns:nested',
+            source: new ol.source.Vector()
+        });
+        var group = new ol.layer.Group({layers: [nestedLayer]});
+        var plainLayer = new ol.layer.Vector({source: new ol.source.Vector()});
+
+        it('finds a layer by its featureType property', function() {
+            var got = BasiGX.util.Layer.getLayerByFeatureType(
+                'ns:vector', [plainLayer, ftLayer, wmsLayer]
+            );
+            expect(got).to.be(ftLayer);
+        });
+        it('finds a layer by its LAYERS param', function() {
+            var got = BasiGX.util.Layer.getLayerByFeatureType(
+                'ns:wms', new ol.Collection([ftLayer, wmsLayer])
+            );
+            expect(got).to.be(wmsLayer);
+        });
+        it('searches recursively in groups', function() {
+            var got = BasiGX.util.Layer.getLayerByFeatureType(
+                'ns:nested', [group, ftLayer]
+            );
+            expect(got).to.be(nestedLayer);
+        });
+        it('uses the layers of the map without collection', function() {
+            var testObjs2 = TestUtil.setupTestObjects({
+                mapOpts: {layers: [group, wmsLayer]}
+            });
+            var stub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns(testObjs2.mapComponent);
+            var found;
+            var notFound;
+            try {
+                found = BasiGX.util.Layer.getLayerByFeatureType('ns:wms');
+                notFound = BasiGX.util.Layer.getLayerByFeatureType('ns:no');
+            } finally {
+                stub.restore();
+                TestUtil.teardownTestObjects(testObjs2);
+            }
+            expect(found).to.be(wmsLayer);
+            expect(notFound).to.be(undefined);
+        });
+        it('skips layers without source', function() {
+            var noSource = new ol.layer.Vector();
+            var got = BasiGX.util.Layer.getLayerByFeatureType(
+                'ns:vector', [noSource, ftLayer]
+            );
+            expect(got).to.be(ftLayer);
+        });
     });
 
     describe('#getAllLayers', function() {
         it('is a defined function', function() {
             expect(BasiGX.util.Layer.getAllLayers).to.be.a(Function);
         });
-        // TODO add meaningful tests
+
+        var l1 = new ol.layer.Vector({visible: true, routingId: 1});
+        var l2 = new ol.layer.Vector({visible: false, routingId: 2});
+        var l3 = new ol.layer.Vector({visible: true});
+        var l4 = new ol.layer.Vector({
+            visible: true,
+            routingId: 4,
+            isSliderLayer: true
+        });
+        var l5 = new ol.layer.Vector({visible: true, routingId: 5});
+        var innerGroup = new ol.layer.Group({layers: [l4, l5]});
+        var outerGroup = new ol.layer.Group({layers: [l3, innerGroup]});
+        var allMap = new ol.Map({layers: [l1, l2, outerGroup]});
+
+        it('returns all layers including groups and nested layers',
+            function() {
+                var all = BasiGX.util.Layer.getAllLayers(allMap);
+                expect(all).to.have.length(7);
+                Ext.each([l1, l2, l3, l4, l5, innerGroup, outerGroup],
+                    function(l) {
+                        expect(all).to.contain(l);
+                    }
+                );
+            }
+        );
+        it('uses the map of the map component without a map', function() {
+            var stub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns({
+                    getMap: function() {
+                        return allMap;
+                    }
+                });
+            var all;
+            try {
+                all = BasiGX.util.Layer.getAllLayers();
+            } finally {
+                stub.restore();
+            }
+            expect(all).to.have.length(7);
+        });
+
+        describe('#getVisibleLayers', function() {
+            it('returns visible routable non-slider layers', function() {
+                var visible = BasiGX.util.Layer.getVisibleLayers(allMap);
+                expect(visible).to.eql([l1, l5]);
+            });
+        });
     });
 
     describe('#getVisibleLayers', function() {
         it('is a defined function', function() {
             expect(BasiGX.util.Layer.getVisibleLayers).to.be.a(Function);
         });
-        // TODO add meaningful tests
     });
 
     describe('#getLayerByLayersParam', function() {
@@ -287,6 +392,22 @@ describe('BasiGX.util.Layer', function() {
                 imageLayer1, imageLayer2, imageLayer3,
                 deepgroup
             ]
+        });
+
+        it('uses the map of the map component without a map', function() {
+            var stub = sinon.stub(BasiGX.util.Map, 'getMapComponent')
+                .returns({
+                    getMap: function() {
+                        return m;
+                    }
+                });
+            var got;
+            try {
+                got = BasiGX.util.Layer.getLayerByLayersParam('abc:def-4');
+            } finally {
+                stub.restore();
+            }
+            expect(got).to.be(tileLayer4);
         });
 
         it('returns undefined if not found', function() {
@@ -385,6 +506,15 @@ describe('BasiGX.util.Layer', function() {
 
         it('executes given function for every layer', function() {
             expect(cnt).to.be(5);
+        });
+        it('skips invalid input with a warning', function() {
+            var warnStub = sinon.stub(Ext.Logger, 'warn');
+            var fn = sinon.spy();
+            BasiGX.util.Layer.cascadeLayers(new ol.layer.Vector(), fn);
+            BasiGX.util.Layer.cascadeLayers(nestedGroup, 'no function');
+            expect(warnStub.calledTwice).to.be(true);
+            expect(fn.called).to.be(false);
+            warnStub.restore();
         });
         it('allows to modify layers / layer groups', function() {
             expect(tileLayer.get('foo')).to.be('bar');

@@ -84,13 +84,15 @@ Ext.define('BasiGX.view.form.CoordinateTransform', {
 
         if (Ext.isEmpty(me.getCoordinateSystemsToUse())) {
             Ext.log.warn('No coordinatesystems given to Component');
+            me.callParent();
             return;
         }
 
         Ext.each(me.getCoordinateSystemsToUse(), function(crs) {
             var targetCrs = ol.proj.get(crs.code);
             // first we check if the crs can be used at all
-            if (!Ext.isDefined(targetCrs)) {
+            // ol.proj.get returns null for unknown projections
+            if (!targetCrs) {
                 Ext.log.warn('The CRS ' + crs.code + ' is not defined, did ' +
                     'you require it?');
                 return;
@@ -212,7 +214,10 @@ Ext.define('BasiGX.view.form.CoordinateTransform', {
             view.reset();
             var transformvectorlayer = BasiGX.util.Layer.getLayerByName(
                 'transformvectorlayer');
-            transformvectorlayer.getSource().clear();
+            // the layer only exists after the first transformation
+            if (transformvectorlayer) {
+                transformvectorlayer.getSource().clear();
+            }
         }
     }],
 

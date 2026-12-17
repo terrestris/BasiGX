@@ -302,9 +302,8 @@ Ext.define('BasiGX.view.panel.CoordinateMousePositionPanel', {
                 name: 'crs-group',
                 items: isMenu ? undefined : [],
                 menu: isMenu ? [] : undefined,
-                bind: {
-                    text: isMenu ? '{srsName}' : null
-                }
+                // a `null` binding would break destroying the component
+                bind: isMenu ? {text: '{srsName}'} : undefined
             };
 
             Ext.each(proj4jObjects, function(projectionDefinition) {

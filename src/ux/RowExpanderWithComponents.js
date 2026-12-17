@@ -151,7 +151,7 @@ Ext.define('BasiGX.ux.RowExpanderWithComponents', {
         view.getRowComponent = me.getRowComponent;
         grid.getRowComponent = me.getRowComponent;
 
-        grid.addToRowComponent = me.addToRowComponent;
+        view.addToRowComponent = me.addToRowComponent;
         grid.addToRowComponent = me.addToRowComponent;
     },
 
@@ -164,8 +164,10 @@ Ext.define('BasiGX.ux.RowExpanderWithComponents', {
      *     rowexpander body
      */
     getRowComponent: function(recId) {
+        // called on the grid itself or on its view
+        var grid = this.isXType('tablepanel') ? this : this.up('tablepanel');
         return Ext.ComponentQuery.query(
-            '#' + this.up('treepanel').getId() + '-parentRowExpCont-' + recId
+            '#' + grid.getId() + '-parentRowExpCont-' + recId
         )[0];
     },
 

@@ -1447,10 +1447,21 @@ Ext.define('BasiGX.view.container.SLDStyler', {
      * @return {String} sld The SLD string representing the current state of
      *     the form values
      */
+    /**
+     * Returns the passed field value as string, empty values as empty string.
+     *
+     * @param {Object} value The value of a field.
+     * @return {String} The value as string.
+     */
+    valueToString: function(value) {
+        return Ext.isEmpty(value) ? '' : value.toString();
+    },
+
     getSldFromFormValues: function() {
         var me = this;
         var selector = 'fieldset[name=' + this.getMode() + 'style]';
-        var fs = Ext.ComponentQuery.query(selector)[0];
+        // only look into this styler, there may be several of them
+        var fs = me.down(selector);
         var sldObj = this.getSldObj();
         var value;
         if (!fs || !sldObj) {
@@ -1568,8 +1579,8 @@ Ext.define('BasiGX.view.container.SLDStyler', {
                 symbolizerObj.labelAttribute = textFs.down(
                     'combo[name=labelattribute]').getValue() ||
                     BasiGX.util.SLD.DEFAULT_LABEL_ATTRIBUTE;
-                symbolizerObj.fontSize = textFs.down(
-                    'numberfield[name=fontsize]').getValue().toString() ||
+                symbolizerObj.fontSize = me.valueToString(textFs.down(
+                    'numberfield[name=fontsize]').getValue()) ||
                     BasiGX.util.SLD.DEFAULT_FONTSIZE;
                 symbolizerObj.fontFamily = textFs.down(
                     'combo[name=fontfamily]').getValue() ||
@@ -1594,34 +1605,27 @@ Ext.define('BasiGX.view.container.SLDStyler', {
                 }
 
                 if (this.getMode() === 'line') {
-                    symbolizerObj.perpendicularOffset = textFs.down(
-                        'numberfield[name=perpendicularoffset]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.perpendicularOffset = me.valueToString(textFs.down(
+                        'numberfield[name=perpendicularoffset]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_PERPENDICULAROFFSET;
-                    symbolizerObj.labelFollowLine = textFs.down(
-                        'checkbox[name=followlinelabel]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelFollowLine = me.valueToString(textFs.down(
+                        'checkbox[name=followlinelabel]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_FOLLOW_LINE;
                 } else {
-                    symbolizerObj.labelAnchorPointX = textFs.down(
-                        'numberfield[name=labelanchorpointx]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelAnchorPointX = me.valueToString(textFs.down(
+                        'numberfield[name=labelanchorpointx]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_ANCHORPOINTX;
-                    symbolizerObj.labelAnchorPointY = textFs.down(
-                        'numberfield[name=labelanchorpointy]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelAnchorPointY = me.valueToString(textFs.down(
+                        'numberfield[name=labelanchorpointy]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_ANCHORPOINTY;
-                    symbolizerObj.labelDisplacementX = textFs.down(
-                        'numberfield[name=labeldisplacementx]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelDisplacementX = me.valueToString(textFs.down(
+                        'numberfield[name=labeldisplacementx]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_DISPLACEMENTX;
-                    symbolizerObj.labelDisplacementY = textFs.down(
-                        'numberfield[name=labeldisplacementy]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelDisplacementY = me.valueToString(textFs.down(
+                        'numberfield[name=labeldisplacementy]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_DISPLACEMENTY;
-                    symbolizerObj.labelRotation = textFs.down(
-                        'numberfield[name=labelrotation]')
-                        .getValue().toString() || BasiGX.util.SLD.
+                    symbolizerObj.labelRotation = me.valueToString(textFs.down(
+                        'numberfield[name=labelrotation]').getValue()) || BasiGX.util.SLD.
                         DEFAULT_LABEL_ROTATION;
                 }
 

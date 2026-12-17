@@ -207,6 +207,13 @@ Ext.define('BasiGX.view.container.RedlineStyler', {
                             margin: '5 0 0 10',
                             listeners: {
                                 boxready: function() {
+                                    // colors do not apply to a configured
+                                    // icon, keep it
+                                    var image = me.getRedlinePointStyle()
+                                        .getImage();
+                                    if (image instanceof ol.style.Icon) {
+                                        return;
+                                    }
                                     var color = BasiGX.util.Color
                                         .hex8ToRgba(this.getValue());
                                     me.updateStyle({
@@ -244,6 +251,13 @@ Ext.define('BasiGX.view.container.RedlineStyler', {
                             value: fillColor,
                             listeners: {
                                 boxready: function() {
+                                    // colors do not apply to a configured
+                                    // icon, keep it
+                                    var image = me.getRedlinePointStyle()
+                                        .getImage();
+                                    if (image instanceof ol.style.Icon) {
+                                        return;
+                                    }
                                     var color = BasiGX.util.Color
                                         .hex8ToRgba(this.getValue());
                                     me.updateStyle({

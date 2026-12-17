@@ -313,7 +313,8 @@ Ext.define('BasiGX.view.combo.Language', {
                                 .getByAlias('viewmodel.' + viewName));
                         baseLocaleObj.override = viewClassName;
                         Ext.define(viewClassName, baseLocaleObj);
-                    } else if (!Ext.isEmpty(viewModel)) {
+                    } else if (!Ext.isEmpty(viewModel) &&
+                        locale.config && locale.config.data) {
                         // if the component has an inline viewModel
                         Ext.apply(viewModel.data, locale.config.data);
                     }

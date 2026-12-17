@@ -57,7 +57,8 @@ module.exports = async function(config) {
         ],
 
         preprocessors: {
-            'src/**/*.js': ['coverage']
+            // TransformInteraction is a copy of ol-ext, not maintained here
+            'src/**/!(TransformInteraction).js': ['coverage']
         },
 
         // test results reporter to use

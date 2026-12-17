@@ -407,43 +407,31 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
             var cleanedFeatureType = me.cleanUpFeatureDataTypes(featureTypes);
             var url = me.getCombo().getWfsServerUrl();
             var xml = me.setupXmlPostBody(cleanedFeatureType, ns);
-            var features;
+            // A failed request must not hide the results of the others, so
+            // every request handles its own failure. The results of all
+            // successful requests are fired together below.
             return Ext.Ajax.request({
                 url: url,
                 method: 'POST',
                 headers: BasiGX.util.CSRF.getHeader(),
-                xmlData: xml,
-                success: function(response) {
-                    me.setLoading(false);
-                    if (Ext.isString(response.responseText)) {
-                        features = Ext.decode(response.responseText).features;
-                    } else if (Ext.isObject(response.responseText)) {
-                        features = response.responseText.features;
-                    } else {
-                        Ext.log.error('Error! Could not parse ' +
-                            'GetFeature response!');
-                    }
-                    me.fireEvent('getFeatureResponse', features);
-                },
-                failure: function(response) {
-                    me.setLoading(false);
-                    Ext.log.error('Error on GetFeature request:',
-                        response);
-                }
+                xmlData: xml
+            }).then(function(response) {
+                return me.parseGetFeatureResponse(response);
+            }, function(response) {
+                Ext.log.error('Error on GetFeature request:', response);
+                return null;
             });
-        })).then(function(resps) {
+        })).then(function(featureLists) {
             me.setLoading(false);
+            var succeeded = Ext.Array.filter(featureLists, function(feats) {
+                return feats !== null;
+            });
+            // all requests failed, they have been logged above
+            if (succeeded.length === 0) {
+                return;
+            }
             var features = [];
-            Ext.Array.each(resps, function(resp) {
-                var feats;
-                if (Ext.isString(resp.responseText)) {
-                    feats = Ext.decode(resp.responseText).features;
-                } else if (Ext.isObject(resp.responseText)) {
-                    feats = resp.responseText.features;
-                } else {
-                    Ext.log.error('Error! Could not parse ' +
-                        'GetFeature response!');
-                }
+            Ext.Array.each(succeeded, function(feats) {
                 features = Ext.Array.merge(features, feats);
             });
             me.fireEvent('getFeatureResponse', features);
@@ -452,6 +440,26 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
             Ext.log.error('Error on GetFeature request:',
                 response);
         });
+    },
+
+    /**
+     * Reads the features of a GetFeature response.
+     *
+     * @param {Object} response The response of the GetFeature request.
+     * @return {Array<Object>} The GeoJSON features of the response, an empty
+     *     array if the response could not be parsed.
+     */
+    parseGetFeatureResponse: function(response) {
+        var responseText = response && response.responseText;
+        var features;
+        if (Ext.isString(responseText)) {
+            features = Ext.decode(responseText).features;
+        } else if (Ext.isObject(responseText)) {
+            features = responseText.features;
+        } else {
+            Ext.log.error('Error! Could not parse GetFeature response!');
+        }
+        return features || [];
     },
 
     /**
@@ -521,6 +529,8 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                 '</ogc:BBOX>';
         }
 
+        // the search term is put into the XML, so it must be escaped
+        var searchTerm = Ext.String.htmlEncode(me.searchTerm || '');
         var xml =
             '<wfs:GetFeature service="WFS" version="1.1.0" ' +
             'outputFormat="application/json" ' +
@@ -550,7 +560,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                     prop.name +
                                 '</ogc:PropertyName>' +
                                 '<ogc:Literal>' +
-                                    '*' + me.searchTerm + '*' +
+                                    '*' + searchTerm + '*' +
                                 '</ogc:Literal>' +
                             '</ogc:PropertyIsLike>';
                         break;
@@ -571,7 +581,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                         '</ogc:PropertyName>' +
                                     '</ogc:Function>' +
                                     '<ogc:Literal>' +
-                                        '*' + me.searchTerm.toLowerCase() +
+                                        '*' + searchTerm.toLowerCase() +
                                         '*' +
                                     '</ogc:Literal>' +
                                 '</ogc:PropertyIsLike>';
@@ -585,7 +595,7 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                                         '</ogc:PropertyName>' +
                                     '</ogc:Function>' +
                                     '<ogc:Literal>' +
-                                        '*' + me.searchTerm.toLowerCase() +
+                                        '*' + searchTerm.toLowerCase() +
                                         '*' +
                                     '</ogc:Literal>' +
                                 '</ogc:PropertyIsLike>';
@@ -640,7 +650,9 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
 
         var ftName = featureType.typeName;
         var layer = searchLayers.find(function(l) {
-            var layerName = l.getSource().getParams().LAYERS;
+            var source = l.getSource();
+            var layerName = source && source.getParams &&
+                source.getParams().LAYERS;
             return layerName && layerName.indexOf(ftName) > -1;
         });
 
@@ -695,8 +707,11 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
                     var layer;
                     if (ftName) {
                         layer = searchLayers.find(function(l) {
-                            var layerName = l.getSource().getParams().LAYERS;
-                            return layerName && layerName.indexOf(ftName) > -1;
+                            var source = l.getSource();
+                            var layerName = source && source.getParams &&
+                                source.getParams().LAYERS;
+                            return layerName &&
+                                layerName.indexOf(ftName) > -1;
                         });
                     }
                     if (layer) {
@@ -834,14 +849,16 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
 
             if (me.getZoomToSearchResults()) {
                 var scale = me.getZoomToScale()[geom.getType().toLowerCase()];
-                var zoom;
+                var minResolution;
                 if (scale) {
                     var units = olView.getProjection().getUnits();
-                    zoom = BasiGX.util.Map.getResolutionForScale(scale, units);
+                    minResolution = BasiGX.util.Map.getResolutionForScale(
+                        scale, units);
                 }
+                // ol.View#fit has no zoom option, limit the resolution
                 olView.fit(geom, {
                     duration: 500,
-                    zoom: zoom
+                    minResolution: minResolution
                 });
             } else {
                 olView.setCenter([x, y]);

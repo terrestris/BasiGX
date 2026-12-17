@@ -113,6 +113,7 @@ Ext.define('BasiGX.util.WFST', {
                         var transactionResponse = format.readTransactionResponse(xhr.responseText);
                         /* eslint-enable */
                         if (Ext.isEmpty(transactionResponse) ||
+                            !transactionResponse.transactionSummary ||
                             res.indexOf('<ows:ExceptionText>') >= 0) {
                             var msg = 'Unspecified error occured.';
                             if (res.indexOf('<ows:ExceptionText>') >= 0) {

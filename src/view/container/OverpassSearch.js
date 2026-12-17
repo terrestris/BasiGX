@@ -182,16 +182,13 @@ Ext.define('BasiGX.view.container.OverpassSearch', {
         /**
          * Returns an array of styles.
          *
-         * TODO Are we accessing a private property here?
-         *      `getSource().distance_` => this should be changed.
-         *
          * @param {Number} amount The amount.
          * @param {Number} radius The radius.
          * @return {Array<ol.style.Style>} The generated styles.
          */
         clusterStyleFn: function(amount, radius) {
             // set maxradius
-            var maxRadius = this.clusterLayer.getSource().distance_ / 2;
+            var maxRadius = this.clusterLayer.getSource().getDistance() / 2;
             if (radius > maxRadius) {
                 radius = maxRadius;
             }
@@ -539,11 +536,13 @@ Ext.define('BasiGX.view.container.OverpassSearch', {
                 me.setLoading(false);
                 if (Ext.isString(response.responseText)) {
                     results = Ext.decode(response.responseText);
-                } else if (Ext.isObject(response.responseText)) {
+                } else if (Ext.isObject(response.responseText) ||
+                    Ext.isArray(response.responseText)) {
                     results = response.responseText;
                 } else {
                     Ext.log.error('Error! Could not parse ' +
                         'tagfinder response!');
+                    return;
                 }
                 if (results.length > 0) {
                     var tagArray = [];
@@ -601,11 +600,13 @@ Ext.define('BasiGX.view.container.OverpassSearch', {
                 var results;
                 if (Ext.isString(response.responseText)) {
                     results = Ext.decode(response.responseText);
-                } else if (Ext.isObject(response.responseText)) {
+                } else if (Ext.isObject(response.responseText) ||
+                    Ext.isArray(response.responseText)) {
                     results = response.responseText;
                 } else {
                     Ext.log.error('Error! Could not parse ' +
                         'overpass response!');
+                    return;
                 }
                 me.fireEvent('overpassResponse', results);
             },

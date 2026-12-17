@@ -146,7 +146,11 @@ Ext.define('BasiGX.view.window.PreviewWindow', {
                             hideHeader: true
                         }]
                     }).show();
-                    win.down('grid').getHeader().hide();
+                    // the grid has no title, so it may have no header
+                    var header = win.down('grid').getHeader();
+                    if (header) {
+                        header.hide();
+                    }
                 }
             }
         });
