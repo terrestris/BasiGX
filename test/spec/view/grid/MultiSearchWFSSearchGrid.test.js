@@ -348,10 +348,7 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
             });
 
             it('logs failed GetFeature requests', function() {
-                ajaxStub.callsFake(function(opts) {
-                    opts.failure({status: 500});
-                    return Ext.Promise.reject({status: 500});
-                });
+                ajaxStub.returns(Ext.Promise.reject({status: 500}));
                 grid.getFeatures([dft[0]]);
                 return wait(20).then(function() {
                     expect(showStub.called).to.be(false);
@@ -362,14 +359,28 @@ describe('BasiGX.view.grid.MultiSearchWFSSearchGrid', function() {
 
             it('fires the results only once', function() {
                 var f1 = geoJson('roads.1', {name: 'Main Street'});
-                ajaxStub.callsFake(function(opts) {
-                    var response = {responseText: Ext.encode({features: [f1]})};
-                    opts.success(response);
-                    return Ext.Promise.resolve(response);
-                });
-                grid.getFeatures([dft[0]]);
+                ajaxStub.returns(Ext.Promise.resolve({
+                    responseText: Ext.encode({features: [f1]})
+                }));
+                grid.getFeatures(dft);
                 return wait(20).then(function() {
                     expect(showStub.calledOnce).to.be(true);
+                });
+            });
+
+            it('shows the results of the requests that succeeded', function() {
+                var f1 = geoJson('roads.1', {name: 'Main Street'});
+                ajaxStub.onCall(0).returns(Ext.Promise.resolve({
+                    responseText: Ext.encode({features: [f1]})
+                }));
+                ajaxStub.onCall(1).returns(Ext.Promise.reject({status: 504}));
+                grid.getFeatures(dft);
+                return wait(20).then(function() {
+                    expect(showStub.calledOnce).to.be(true);
+                    expect(showStub.firstCall.args[0]).to.eql([f1]);
+                    expect(logStub.calledWith('Error on GetFeature request:'))
+                        .to.be(true);
+                    expect(grid.isMasked()).to.be(false);
                 });
             });
         });

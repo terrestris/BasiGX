@@ -407,34 +407,31 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
             var cleanedFeatureType = me.cleanUpFeatureDataTypes(featureTypes);
             var url = me.getCombo().getWfsServerUrl();
             var xml = me.setupXmlPostBody(cleanedFeatureType, ns);
-            // the results of all requests are fired together below
+            // A failed request must not hide the results of the others, so
+            // every request handles its own failure. The results of all
+            // successful requests are fired together below.
             return Ext.Ajax.request({
                 url: url,
                 method: 'POST',
                 headers: BasiGX.util.CSRF.getHeader(),
-                xmlData: xml,
-                success: function() {
-                    me.setLoading(false);
-                },
-                failure: function(response) {
-                    me.setLoading(false);
-                    Ext.log.error('Error on GetFeature request:',
-                        response);
-                }
+                xmlData: xml
+            }).then(function(response) {
+                return me.parseGetFeatureResponse(response);
+            }, function(response) {
+                Ext.log.error('Error on GetFeature request:', response);
+                return null;
             });
-        })).then(function(resps) {
+        })).then(function(featureLists) {
             me.setLoading(false);
+            var succeeded = Ext.Array.filter(featureLists, function(feats) {
+                return feats !== null;
+            });
+            // all requests failed, they have been logged above
+            if (succeeded.length === 0) {
+                return;
+            }
             var features = [];
-            Ext.Array.each(resps, function(resp) {
-                var feats;
-                if (Ext.isString(resp.responseText)) {
-                    feats = Ext.decode(resp.responseText).features;
-                } else if (Ext.isObject(resp.responseText)) {
-                    feats = resp.responseText.features;
-                } else {
-                    Ext.log.error('Error! Could not parse ' +
-                        'GetFeature response!');
-                }
+            Ext.Array.each(succeeded, function(feats) {
                 features = Ext.Array.merge(features, feats);
             });
             me.fireEvent('getFeatureResponse', features);
@@ -443,6 +440,26 @@ Ext.define('BasiGX.view.grid.MultiSearchWFSSearchGrid', {
             Ext.log.error('Error on GetFeature request:',
                 response);
         });
+    },
+
+    /**
+     * Reads the features of a GetFeature response.
+     *
+     * @param {Object} response The response of the GetFeature request.
+     * @return {Array<Object>} The GeoJSON features of the response, an empty
+     *     array if the response could not be parsed.
+     */
+    parseGetFeatureResponse: function(response) {
+        var responseText = response && response.responseText;
+        var features;
+        if (Ext.isString(responseText)) {
+            features = Ext.decode(responseText).features;
+        } else if (Ext.isObject(responseText)) {
+            features = responseText.features;
+        } else {
+            Ext.log.error('Error! Could not parse GetFeature response!');
+        }
+        return features || [];
     },
 
     /**
